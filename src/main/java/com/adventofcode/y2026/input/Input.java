@@ -7,8 +7,11 @@ import static com.adventofcode.utils.Utils.getInputFromFile;
 
 public class Input {
 
-    public static List<String> day1() throws IOException {
-        return getInputFromFile("/y2026/day1");
+    public static int[] day1() throws IOException {
+        return getInputFromFile("/y2026/day1")
+                .stream()
+                .mapToInt(Integer::parseInt)
+                .toArray();
     }
 
     public static List<String> day2() throws IOException {

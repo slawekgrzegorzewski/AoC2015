@@ -19,11 +19,11 @@ class Day1Test {
 
     @Test
     void testPart1() {
-        assertEquals(0L, day1.part1());
+        assertEquals(228101132L, day1.part1());
     }
 
     @Test
     void testPart2() {
-        assertEquals(0L, day1.part2());
+        assertEquals(82294380L, day1.part2());
     }
 }
