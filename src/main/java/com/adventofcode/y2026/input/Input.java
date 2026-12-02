@@ -14,8 +14,8 @@ public class Input {
                 .toArray();
     }
 
-    public static List<String> day2() throws IOException {
-        return getInputFromFile("/y2026/day2");
+    public static char[] day2() throws IOException {
+        return getInputFromFile("/y2026/day2").getFirst().toCharArray();
     }
 
     public static List<String> day3() throws IOException {
