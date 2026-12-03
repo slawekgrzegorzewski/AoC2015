@@ -1,6 +1,11 @@
 package com.adventofcode.y2026.input;
 
+import com.adventofcode.y2026.Day3;
+import org.jspecify.annotations.NonNull;
+
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static com.adventofcode.utils.Utils.getInputFromFile;
@@ -18,8 +23,17 @@ public class Input {
         return getInputFromFile("/y2026/day2").getFirst().toCharArray();
     }
 
-    public static List<String> day3() throws IOException {
-        return getInputFromFile("/y2026/day3");
+    public static char[][] day3() throws IOException {
+        List<String> fileLines = getInputFromFile("/y2026/day3");
+        return day3(fileLines);
+    }
+
+    public static @NonNull char[][] day3(List<String> fileLines) {
+        char[][] map = new char[fileLines.size()][fileLines.getFirst().length()];
+        for (int i = 0; i < fileLines.size(); i++) {
+            map[i] = fileLines.get(i).toCharArray();
+        }
+        return map;
     }
 
     public static List<String> day4() throws IOException {
