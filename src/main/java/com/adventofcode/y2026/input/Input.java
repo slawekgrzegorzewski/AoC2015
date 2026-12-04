@@ -1,11 +1,6 @@
 package com.adventofcode.y2026.input;
 
-import com.adventofcode.y2026.Day3;
-import org.jspecify.annotations.NonNull;
-
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import static com.adventofcode.utils.Utils.getInputFromFile;
@@ -28,7 +23,7 @@ public class Input {
         return day3(fileLines);
     }
 
-    public static @NonNull char[][] day3(List<String> fileLines) {
+    public static char[][] day3(List<String> fileLines) {
         char[][] map = new char[fileLines.size()][fileLines.getFirst().length()];
         for (int i = 0; i < fileLines.size(); i++) {
             map[i] = fileLines.get(i).toCharArray();
