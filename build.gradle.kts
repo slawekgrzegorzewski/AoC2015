@@ -1,5 +1,6 @@
 plugins {
-    id("java")
+    java
+    id("me.champeau.jmh") version "0.7.4"
 }
 
 group = "pl.sg"
@@ -23,6 +24,8 @@ repositories {
 }
 
 dependencies {
+    add("jmh", "ch.obermuhlner:big-math:2.3.2")
+
     implementation("com.google.code.gson:gson:2.13.2")
     implementation("com.google.guava:guava:33.5.0-jre")
     implementation("org.jetbrains:annotations:26.0.2-1")
