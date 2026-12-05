@@ -1,6 +1,7 @@
 package com.adventofcode.y2026.input;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 
 import static com.adventofcode.utils.Utils.getInputFromFile;
@@ -36,7 +37,11 @@ public class Input {
     }
 
     public static List<String> day5() throws IOException {
-        return getInputFromFile("/y2026/day5");
+        return Arrays.stream(getInputFromFile("/y2026/day5")
+                .getFirst()
+                .split("(?U)\\s+"))
+                .map(s -> s.substring(1, s.length() - 1))
+                .toList();
     }
 
     public static List<String> day6() throws IOException {

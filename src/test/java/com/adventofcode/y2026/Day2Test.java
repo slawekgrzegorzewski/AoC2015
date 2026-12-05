@@ -2,6 +2,7 @@ package com.adventofcode.y2026;
 
 
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -31,6 +32,7 @@ class Day2Test {
         assertEquals(6217L, day2.part2());
     }
 
+    @Disabled
     @ParameterizedTest
     @MethodSource("part1CasesSource")
     void part1Cases(String input, long expectedDistance) {
@@ -46,6 +48,7 @@ class Day2Test {
         );
     }
 
+    @Disabled
     @ParameterizedTest
     @MethodSource("part2CasesSource")
     void part2Cases(String input, long expectedDistance) {

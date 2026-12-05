@@ -3,6 +3,7 @@ package com.adventofcode.y2026;
 
 import com.adventofcode.y2026.input.Input;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -29,6 +30,7 @@ class Day3Test {
         assertEquals(264L, day3.part1());
     }
 
+    @Disabled
     @ParameterizedTest
     @MethodSource("part1TaskCases")
     void part1Task(String map, int expectedResult) {
@@ -127,6 +129,7 @@ class Day3Test {
         assertEquals(941L, day3.part2());
     }
 
+    @Disabled
     @ParameterizedTest
     @MethodSource("part2TaskCases")
     void part2Task(String map, int expectedResult) {

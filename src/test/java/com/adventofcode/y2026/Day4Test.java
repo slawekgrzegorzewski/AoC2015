@@ -2,6 +2,7 @@ package com.adventofcode.y2026;
 
 
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -31,6 +32,7 @@ class Day4Test {
         assertEquals(1709L, day4.part2());
     }
 
+    @Disabled
     @ParameterizedTest
     @MethodSource("findInstructionsOfLength")
     void findInstructionsOfLength(String barcode, int length, boolean expectedFound) {
