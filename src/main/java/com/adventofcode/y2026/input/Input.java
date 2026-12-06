@@ -1,8 +1,7 @@
 package com.adventofcode.y2026.input;
 
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 import static com.adventofcode.utils.Utils.getInputFromFile;
 
@@ -38,14 +37,27 @@ public class Input {
 
     public static List<String> day5() throws IOException {
         return Arrays.stream(getInputFromFile("/y2026/day5")
-                .getFirst()
-                .split("(?U)\\s+"))
+                        .getFirst()
+                        .split("(?U)\\s+"))
                 .map(s -> s.substring(1, s.length() - 1))
                 .toList();
     }
 
-    public static List<String> day6() throws IOException {
-        return getInputFromFile("/y2026/day6");
+    public static Map<Integer, Set<Integer>> day6() throws IOException {
+        Map<Integer, Set<Integer>> connections = new HashMap<>();
+        getInputFromFile("/y2026/day6")
+                .stream()
+                .map(line -> line.split("-"))
+                .forEach(parts -> {
+                    int from = Integer.parseInt(parts[0]);
+                    List<Integer> toElements = Arrays.stream(parts[1].split(",")).map(Integer::parseInt).toList();
+                    Set<Integer> fromNeighbours = connections.computeIfAbsent(from, HashSet::new);
+                    for (int to : toElements) {
+                        fromNeighbours.add(to);
+                        connections.computeIfAbsent(to, HashSet::new).add(from);
+                    }
+                });
+        return connections;
     }
 
     public static List<String> day7() throws IOException {
