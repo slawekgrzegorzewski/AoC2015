@@ -1,5 +1,7 @@
 package com.adventofcode.y2026.input;
 
+import com.adventofcode.y2026.Day8;
+
 import java.io.IOException;
 import java.util.*;
 
@@ -64,8 +66,13 @@ public class Input {
         return getInputFromFile("/y2026/day7");
     }
 
-    public static List<String> day8() throws IOException {
-        return getInputFromFile("/y2026/day8");
+    public static Day8.Parameters day8() throws IOException {
+        List<String> inputFromFile = getInputFromFile("/y2026/day8");
+        return new Day8.Parameters(
+                inputFromFile.get(0).replace("Seed: ", ""),
+                Integer.parseInt(inputFromFile.get(1).replace("Password start: ", "")),
+                Integer.parseInt(inputFromFile.get(2).replace("Password length: ", ""))
+        );
     }
 
     public static List<String> day9() throws IOException {
