@@ -19,11 +19,11 @@ class Day8Test {
 
     @Test
     void testPart1() {
-        assertEquals(0L, day8.part1());
+        assertEquals("kpthpshfkpscgfkp", day8.part1());
     }
 
     @Test
     void testPart2() {
-        assertEquals(0L, day8.part2());
+        assertEquals("cgfkspthcgffhscg", day8.part2());
     }
 }
