@@ -19,11 +19,11 @@ class Day9Test {
 
     @Test
     void testPart1() {
-        assertEquals(0L, day9.part1());
+        assertEquals(7959231091L, day9.part1());
     }
 
     @Test
-    void testPart2() {
+    void testPart2() throws IOException {
         assertEquals(0L, day9.part2());
     }
 }

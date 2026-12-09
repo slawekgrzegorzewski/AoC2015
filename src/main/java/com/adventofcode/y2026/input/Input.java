@@ -20,12 +20,12 @@ public class Input {
         return getInputFromFile("/y2026/day2").getFirst().toCharArray();
     }
 
-    public static char[][] day3() throws IOException {
+    public static char[][] readCharMap() throws IOException {
         List<String> fileLines = getInputFromFile("/y2026/day3");
-        return day3(fileLines);
+        return readCharMap(fileLines);
     }
 
-    public static char[][] day3(List<String> fileLines) {
+    public static char[][] readCharMap(List<String> fileLines) {
         char[][] map = new char[fileLines.size()][fileLines.getFirst().length()];
         for (int i = 0; i < fileLines.size(); i++) {
             map[i] = fileLines.get(i).toCharArray();
@@ -75,8 +75,9 @@ public class Input {
         );
     }
 
-    public static List<String> day9() throws IOException {
-        return getInputFromFile("/y2026/day9");
+    public static char[][] day9() throws IOException {
+        List<String> fileLines = getInputFromFile("/y2026/day9");
+        return readCharMap(fileLines);
     }
 
     public static List<String> day10() throws IOException {

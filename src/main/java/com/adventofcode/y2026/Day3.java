@@ -10,7 +10,7 @@ public class Day3 {
     private final char[][] map;
 
     public Day3() throws IOException {
-        this(Input.day3());
+        this(Input.readCharMap());
     }
 
     public Day3(char[][] map) {
