@@ -1,5 +1,6 @@
 package com.adventofcode.y2026.input;
 
+import com.adventofcode.y2026.Day10;
 import com.adventofcode.y2026.Day8;
 
 import java.io.IOException;
@@ -22,10 +23,10 @@ public class Input {
 
     public static char[][] day3() throws IOException {
         List<String> fileLines = getInputFromFile("/y2026/day3");
-        return day3(fileLines);
+        return linesToCharMap(fileLines);
     }
 
-    public static char[][] day3(List<String> fileLines) {
+    public static char[][] linesToCharMap(List<String> fileLines) {
         char[][] map = new char[fileLines.size()][fileLines.getFirst().length()];
         for (int i = 0; i < fileLines.size(); i++) {
             map[i] = fileLines.get(i).toCharArray();
@@ -79,8 +80,22 @@ public class Input {
         return getInputFromFile("/y2026/day9");
     }
 
-    public static List<String> day10() throws IOException {
-        return getInputFromFile("/y2026/day10");
+    public static List<Day10.RegionMap> day10() throws IOException {
+        List<String> inputFromFile = getInputFromFile("/y2026/day10");
+        List<Day10.RegionMap> result = new ArrayList<>();
+        List<String> map = new ArrayList<>();
+        for (String line : inputFromFile) {
+            if ("".equals(line)) {
+                result.add(new Day10.RegionMap(linesToCharMap(map)));
+                map.clear();
+            } else {
+                map.add(line);
+            }
+        }
+        if (!map.isEmpty()) {
+            result.add(new Day10.RegionMap(linesToCharMap(map)));
+        }
+        return result;
     }
 
     public static List<String> day11() throws IOException {

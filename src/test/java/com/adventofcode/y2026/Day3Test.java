@@ -34,7 +34,7 @@ class Day3Test {
     @ParameterizedTest
     @MethodSource("part1TaskCases")
     void part1Task(String map, int expectedResult) {
-        assertEquals(expectedResult, new Day3(Input.day3(Arrays.asList(map.split("\n")))).part1());
+        assertEquals(expectedResult, new Day3(Input.linesToCharMap(Arrays.asList(map.split("\n")))).part1());
     }
 
     public static Stream<Arguments> part1TaskCases() {
@@ -133,7 +133,7 @@ class Day3Test {
     @ParameterizedTest
     @MethodSource("part2TaskCases")
     void part2Task(String map, int expectedResult) {
-        assertEquals(expectedResult, new Day3(Input.day3(Arrays.asList(map.split("\n")))).part2());
+        assertEquals(expectedResult, new Day3(Input.linesToCharMap(Arrays.asList(map.split("\n")))).part2());
     }
 
     public static Stream<Arguments> part2TaskCases() {
