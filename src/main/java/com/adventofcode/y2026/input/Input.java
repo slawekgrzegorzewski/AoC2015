@@ -76,8 +76,9 @@ public class Input {
         );
     }
 
-    public static List<String> day9() throws IOException {
-        return getInputFromFile("/y2026/day9");
+    public static char[][] day9() throws IOException {
+        List<String> fileLines = getInputFromFile("/y2026/day9");
+        return linesToCharMap(fileLines);
     }
 
     public static List<Day10.RegionMap> day10() throws IOException {
