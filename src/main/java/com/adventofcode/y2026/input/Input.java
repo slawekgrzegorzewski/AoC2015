@@ -11,6 +11,7 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.adventofcode.utils.Utils.getInputFromFile;
 
@@ -191,12 +192,7 @@ public class Input {
         Optional<Coordinate> otherSideLocation(Coordinate thisNodeLocation);
     }
 
-    public static class Center implements Relation {
-        private final Node firstEnd;
-
-        public Center(Node firstEnd) {
-            this.firstEnd = firstEnd;
-        }
+    public record Center(Node firstEnd) implements Relation {
 
         @Override
         public Optional<Coordinate> otherSideLocation(Coordinate thisNodeLocation) {
@@ -208,13 +204,7 @@ public class Input {
         }
     }
 
-    public static class Side implements Relation {
-        private final Node otherEnd;
-
-        public Side(Node otherEnd) {
-            this.otherEnd = otherEnd;
-        }
-
+    public record Side(Node otherEnd) implements Relation {
         @Override
         public Optional<Coordinate> otherSideLocation(Coordinate thisNodeLocation) {
             if (otherEnd.location == null) return Optional.empty();
@@ -225,14 +215,7 @@ public class Input {
         }
     }
 
-    public static class Vector implements Relation {
-        private final int x;
-        private final int y;
-
-        public Vector(int x, int y) {
-            this.x = x;
-            this.y = y;
-        }
+    public record Vector(int x, int y) implements Relation {
 
         @Override
         public Optional<Coordinate> otherSideLocation(Coordinate thisNodeLocation) {
@@ -248,16 +231,15 @@ public class Input {
         Pattern BETWEEN = Pattern.compile("([A-Z]+) is between ([A-Z]+) and ([A-Z]+)");
         Pattern VECTOR_FROM = Pattern.compile("([A-Z]+) is ([+-]*[0-9]+),([+-]*[0-9]+) from ([A-Z]+)");
         List<String> inputFromFile = getInputFromFile("/y2026/day7");
-        inputFromFile = optimizeBetween(inputFromFile, BETWEEN);
-        inputFromFile = optimizeVectors(inputFromFile, VECTOR_FROM);
-        inputFromFile = optimizeBetween(inputFromFile, BETWEEN);
-        inputFromFile = optimizeVectors(inputFromFile, VECTOR_FROM);
-        inputFromFile = optimizeBetween(inputFromFile, BETWEEN);
-        inputFromFile = optimizeVectors(inputFromFile, VECTOR_FROM);
-        inputFromFile = optimizeBetween(inputFromFile, BETWEEN);
-        inputFromFile = optimizeVectors(inputFromFile, VECTOR_FROM);
-        inputFromFile = optimizeBetween(inputFromFile, BETWEEN);
-        inputFromFile = optimizeVectors(inputFromFile, VECTOR_FROM);
+        int previousSize = 0;
+        int size = inputFromFile.size();
+        while (size != previousSize) {
+            previousSize = size;
+            inputFromFile = optimizeBetween(inputFromFile, BETWEEN);
+            inputFromFile = optimizeVectors(inputFromFile, VECTOR_FROM);
+            size = inputFromFile.size();
+        }
+
         Files.write(Path.of("src/main/resources/y2026/day7a"), inputFromFile);
 
         Map<String, Node> nodesById = new HashMap<>();
@@ -294,7 +276,64 @@ public class Input {
             }
             throw new IllegalStateException(line + " doesn't match any pattern");
         }
+        List<Node> centersWithVectorToSide = nodesById.values().stream()
+                .filter(candidate -> {
+                    Set<Node> vectorTargets = candidate.connections.entrySet().stream()
+                            .filter(connection -> connection.getKey() instanceof Vector)
+                            .map(Map.Entry::getValue)
+                            .collect(Collectors.toSet());
+                    return candidate.connections.entrySet().stream()
+                            .anyMatch(connection -> connection.getKey() instanceof Center center
+                                    && (vectorTargets.contains(center.firstEnd())
+                                    || vectorTargets.contains(connection.getValue())));
+                })
+                .sorted(Comparator.comparing(candidate -> candidate.id))
+                .toList();
+        System.out.println("Centra z wektorem do własnego boku "
+                + centersWithVectorToSide.stream().map(center -> center.id).toList());
+
         calculateDistances(nodesById);
+        Node node = nodesById.get("X");
+        Set<Node> visited = new HashSet<>();
+        visited.add(node);
+        Deque<Node> toVisit = new ArrayDeque<>();
+        toVisit.addLast(node);
+        while (!toVisit.isEmpty()) {
+            node = toVisit.removeFirst();
+            visited.add(node);
+//            System.out.println(node.id + " lokalizacja " + (node.location == null ? "nieznana" : (node.location.x + "," + node.location.y)));
+//            System.out.println("\tma połączenia do:");
+            node.connections.entrySet()
+                    .stream()
+                    .peek(e -> {
+                        String description = switch (e.getKey()) {
+                            case Side s -> "bok z centrum " + e.getValue().id + " i drugim bokiem " + s.otherEnd.id;
+                            case Center c -> "centrum z bokami " + c.firstEnd.id + " i " + e.getValue().id;
+                            case Vector v -> "wektor " + v.x + "," + v.y + " do " + e.getValue().id;
+                            default -> throw new RuntimeException();
+                        };
+//                        System.out.println("\t\t" + description);
+                    })
+                    .filter(e -> !visited.contains(e.getValue()))
+                    .filter(e -> !toVisit.contains(e.getValue()))
+                    .forEach(e -> toVisit.addLast(e.getValue()));
+        }
+        Map<Coordinate, List<Node>> collect = nodesById.values()
+                .stream()
+                .filter(n -> n.location != null)
+                .collect(Collectors.groupingBy(
+                        n -> n.location,
+                        Collectors.toList()
+                ));
+        collect.entrySet()
+                .stream()
+                .filter(e -> e.getValue().size()>1)
+                .forEach(e -> {
+                    System.out.println("Lokacja: " + e.getKey() +"\n\tMa węzły:");
+                    e.getValue().forEach(
+                            n -> System.out.println("\t" + n.id)
+                    );
+                });
         exportDay7Graph(Path.of("./graph"), nodesById);
     }
 
@@ -331,9 +370,9 @@ public class Input {
             }
         }
         for (String line : inputFromFile) {
-            newLines.add(replaceAliases(line,aliases));
+            newLines.add(replaceAliases(line, aliases));
         }
-        newLines =  newLines.stream().distinct().toList();
+        newLines = newLines.stream().distinct().toList();
         return newLines;
     }
 
@@ -347,19 +386,27 @@ public class Input {
                 String otherEnd = betweenMatcher.group(3);
                 betweenAgregations.computeIfAbsent(center, _ -> new HashMap<>()).computeIfAbsent(oneEnd, _ -> new ArrayList<>()).add(otherEnd);
                 betweenAgregations.get(center).computeIfAbsent(otherEnd, _ -> new ArrayList<>()).add(oneEnd);
+                betweenAgregations.computeIfAbsent(oneEnd, _ -> new HashMap<>()).computeIfAbsent(otherEnd, _ -> new ArrayList<>()).add(center);
+                betweenAgregations.computeIfAbsent(otherEnd, _ -> new HashMap<>()).computeIfAbsent(oneEnd, _ -> new ArrayList<>()).add(center);
             }
         }
+//        SG lokalizacja nieznana
+//        ma połączenia do:
+//        bok z centrum GKFBN i drugim bokiem JHCBHS
+//        bok z centrum WHCWDW i drugim bokiem JHCBHS
         List<Set<String>> aliases = new ArrayList<>();
         for (Map.Entry<String, Map<String, List<String>>> e : betweenAgregations.entrySet()) {
             for (Map.Entry<String, List<String>> e1 : e.getValue().entrySet()) {
                 if (e1.getValue().size() > 1) {
-                    Set<String> any = aliases.stream().filter(set -> set.stream().anyMatch(e2 -> e1.getValue().contains(e2))).findAny()
+                    Set<String> aliasSet = aliases.stream()
+                            .filter(set -> set.stream().anyMatch(e2 -> e1.getValue().contains(e2)))
+                            .findAny()
                             .orElseGet(() -> {
                                 HashSet<String> a = new HashSet<>();
                                 aliases.add(a);
                                 return a;
                             });
-                    any.addAll(e1.getValue());
+                    aliasSet.addAll(e1.getValue());
                 }
             }
         }
