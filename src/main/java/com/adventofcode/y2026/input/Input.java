@@ -1,6 +1,7 @@
 package com.adventofcode.y2026.input;
 
 import com.adventofcode.y2026.Day10;
+import com.adventofcode.y2026.Day12;
 import com.adventofcode.y2026.Day8;
 
 import java.io.IOException;
@@ -103,7 +104,40 @@ public class Input {
         return getInputFromFile("/y2026/day11");
     }
 
-    public static List<String> day12() throws IOException {
-        return getInputFromFile("/y2026/day12");
+    public static Map<String, Day12.Room> day12() throws IOException {
+        Map<String, Day12.Room> rooms = new HashMap<>();
+        List<String> lines = getInputFromFile("/y2026/day12");
+        String roomType = null;
+        List<String> recursiveModeLines = new ArrayList<>();
+        List<String> mundaneModeLines = new ArrayList<>();
+        boolean recursiveSection = true;
+        for (String line : lines) {
+            if (line.isBlank()) {
+                if (!recursiveSection) {
+                    rooms.put(
+                            roomType,
+                            new Day12.Room(roomType, linesToCharMap(recursiveModeLines), linesToCharMap(mundaneModeLines))
+                    );
+                    roomType = null;
+                    recursiveModeLines.clear();
+                    mundaneModeLines.clear();
+                    recursiveSection = true;
+                }
+                if (!recursiveModeLines.isEmpty()) {
+                    recursiveSection = false;
+                }
+                continue;
+            }
+            if (roomType == null) {
+                roomType = line.substring(6, 7);
+            } else {
+                (recursiveSection ? recursiveModeLines : mundaneModeLines).add(line);
+            }
+        }
+        rooms.put(
+                roomType,
+                new Day12.Room(roomType, linesToCharMap(recursiveModeLines), linesToCharMap(mundaneModeLines))
+        );
+        return rooms;
     }
 }
