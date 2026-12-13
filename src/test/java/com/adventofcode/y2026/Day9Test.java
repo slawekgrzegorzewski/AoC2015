@@ -18,12 +18,12 @@ class Day9Test {
     }
 
     @Test
-    void testPart1() {
-        assertEquals(0L, day9.part1());
+    void testPart1() throws IOException {
+        assertEquals(7959231091L, day9.part1());
     }
 
     @Test
-    void testPart2() {
-        assertEquals(0L, day9.part2());
+    void testPart2() throws IOException {
+        assertEquals(8720442845L, day9.part2());
     }
 }

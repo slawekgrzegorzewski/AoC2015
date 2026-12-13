@@ -23,7 +23,7 @@ class Day7Test {
     }
 
     @Test
-    void testPart2() {
-        assertEquals("", day7.part2());
+    void testPart2() throws IOException {
+        assertEquals("10222,15567", day7.part2());
     }
 }
