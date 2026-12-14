@@ -1,5 +1,6 @@
 package com.adventofcode.y2019;
 
+import com.adventofcode.utils.plane.Coordinate;
 import com.adventofcode.y2019.input.Input;
 import com.adventofcode.y2019.intcode.IntcodeComputer;
 import com.adventofcode.y2019.intcode.commands.Memory;
@@ -53,9 +54,6 @@ public class Day13 {
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
-    }
-
-    private record Coordinate(int x, int y) {
     }
 
     private static final class Game {

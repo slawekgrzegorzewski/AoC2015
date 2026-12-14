@@ -1,13 +1,13 @@
 package com.adventofcode.y2019;
 
+import com.adventofcode.utils.IntegerRange;
 import com.adventofcode.y2019.input.Input;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.stream.IntStream;
 
 public class Day4 {
-    private final int[] range;
+    private final IntegerRange<Integer> range;
 
 
     public Day4() throws IOException {
@@ -15,23 +15,17 @@ public class Day4 {
     }
 
     long part1() {
-        List<Integer> validNumbers = new ArrayList<>();
-        for (int i = range[0]; i <= range[1]; i++) {
-            if (isValid(digitsOf(i), false)) {
-                validNumbers.add(i);
-            }
-        }
-        return validNumbers.size();
+        return countValidPasswords(false);
     }
 
     long part2() {
-        List<Integer> validNumbers = new ArrayList<>();
-        for (int i = range[0]; i <= range[1]; i++) {
-            if (isValid(digitsOf(i), true)) {
-                validNumbers.add(i);
-            }
-        }
-        return validNumbers.size();
+        return countValidPasswords(true);
+    }
+
+    private long countValidPasswords(boolean part2) {
+        return IntStream.rangeClosed(range.from(), range.to())
+                .filter(number -> isValid(digitsOf(number), part2))
+                .count();
     }
 
     private int[] digitsOf(int i) {

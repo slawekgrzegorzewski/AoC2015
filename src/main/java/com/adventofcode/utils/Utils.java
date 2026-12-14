@@ -9,6 +9,7 @@ import java.util.*;
 import java.util.function.*;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public class Utils {
     public static long gcd(long a, long b) {
@@ -218,21 +219,43 @@ public class Utils {
 
         public static List<int[]> generate(int[] numbers) {
             List<int[]> result = new ArrayList<>();
-            generate(numbers, 0, result);
+            iterate(numbers, 0, permutation -> result.add(permutation.clone()));
             return result;
         }
 
-        private static void generate(int[] numbers, int index, List<int[]> result) {
-            if (index == numbers.length) {
-                result.add(numbers.clone());
-                return;
-            }
+        public record ScoredPermutation<T>(List<T> values, long score) {
+        }
 
-            for (int i = index; i < numbers.length; i++) {
-                swap(numbers, index, i);
-                generate(numbers, index + 1, result);
-                swap(numbers, index, i);
+        public record Extrema<T>(ScoredPermutation<T> minimum, ScoredPermutation<T> maximum) {
+        }
+
+        public static <T> Optional<Extrema<T>> findExtrema(List<T> values,
+                                                          Function<List<T>, OptionalLong> score) {
+            List<T> items = new ArrayList<>(values);
+            class BestPermutations {
+                private ScoredPermutation<T> minimum;
+                private ScoredPermutation<T> maximum;
+
+                private void consider(int[] order) {
+                    List<T> permutation = new ArrayList<>(order.length);
+                    for (int index : order) {
+                        permutation.add(items.get(index));
+                    }
+                    OptionalLong result = score.apply(permutation);
+                    if (result.isPresent()) {
+                        long points = result.getAsLong();
+                        if (minimum == null || points < minimum.score()) {
+                            minimum = new ScoredPermutation<>(List.copyOf(permutation), points);
+                        }
+                        if (maximum == null || points > maximum.score()) {
+                            maximum = new ScoredPermutation<>(List.copyOf(permutation), points);
+                        }
+                    }
+                }
             }
+            var best = new BestPermutations();
+            iterate(IntStream.range(0, items.size()).toArray(), 0, best::consider);
+            return best.minimum == null ? Optional.empty() : Optional.of(new Extrema<>(best.minimum, best.maximum));
         }
 
         public static void iterate(int[] numbers, int index, Consumer<int[]> consumer) {

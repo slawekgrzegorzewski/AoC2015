@@ -1,7 +1,8 @@
 package com.adventofcode.y2016.input;
 
+import com.adventofcode.utils.plane.CharGrid;
+import com.adventofcode.utils.IntegerRange;
 import com.adventofcode.y2016.Day15;
-import com.adventofcode.y2016.Day20;
 import com.adventofcode.y2016.Day22;
 import com.google.common.base.Splitter;
 
@@ -109,10 +110,13 @@ public class Input {
         return Integer.parseInt(getInputFromFile("/y2016/day19").getFirst());
     }
 
-    public static List<Day20.Range> day20() throws IOException {
+    public static List<IntegerRange<Long>> day20() throws IOException {
         return getInputFromFile("/y2016/day20")
                 .stream()
-                .map(Day20.Range::parse)
+                .map(line -> {
+                    String[] endpoints = line.split("-");
+                    return new IntegerRange<>(Long.parseLong(endpoints[0]), Long.parseLong(endpoints[1]));
+                })
                 .toList();
     }
 
@@ -133,10 +137,7 @@ public class Input {
     }
 
     public static char[][] day24() throws IOException {
-        return getInputFromFile("/y2016/day24")
-                .stream()
-                .map(String::toCharArray)
-                .toArray(char[][]::new);
+        return CharGrid.parseLines(getInputFromFile("/y2016/day24"));
     }
 
     public static List<String> day25() throws IOException {

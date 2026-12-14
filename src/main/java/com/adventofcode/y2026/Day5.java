@@ -1,9 +1,9 @@
 package com.adventofcode.y2026;
 
+import com.adventofcode.utils.GraphSearch;
 import com.adventofcode.y2026.input.Input;
 
 import java.io.IOException;
-import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -33,20 +33,13 @@ public class Day5 {
     }
 
     long part2() {
-        Set<Integer> checkedValues = new HashSet<>();
-        ArrayDeque<Integer> valuesToCheck = new ArrayDeque<>();
-        checkedValues.add(0);
-        valuesToCheck.add(0);
-        while (!valuesToCheck.isEmpty()) {
-            int value = valuesToCheck.removeFirst();
-            for (String button : availableButtons) {
-                int newValue = performButtonPress(value, button);
-                if (checkedValues.add(newValue)) {
-                    valuesToCheck.add(newValue);
-                }
-            }
-        }
-        return checkedValues.stream().mapToLong(Long::valueOf).sum();
+        return GraphSearch.dfs(0, value -> availableButtons.stream()
+                        .map(button -> new GraphSearch.NextNode<>(performButtonPress(value, button), 1))
+                        .toList())
+                .keySet()
+                .stream()
+                .mapToLong(Integer::longValue)
+                .sum();
     }
 
     public static int performButtonPress(int value, String button) {

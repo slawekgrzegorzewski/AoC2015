@@ -1,5 +1,7 @@
 package com.adventofcode.y2018;
 
+import com.adventofcode.utils.IntegerRange;
+import com.adventofcode.utils.plane.Coordinate;
 import com.adventofcode.y2018.input.Input;
 
 import java.io.IOException;
@@ -92,61 +94,24 @@ public class Day17 {
         }
     }
 
-    public record Coordinate(int x, int y) {
-        public static HashSet<Coordinate> parse(String value) {
-            String[] split = value.split(", ");
-            Range xRange, yRange;
-            boolean xFirst = split[0].startsWith("x");
-            xRange = Range.parse(split[xFirst ? 0 : 1].replace("x=", ""));
-            yRange = Range.parse(split[xFirst ? 1 : 0].replace("y=", ""));
-            HashSet<Coordinate> coordinates = new HashSet<>();
-            for (int x = xRange.fromInclusive(); x <= xRange.toInclusive(); x++) {
-                for (int y = yRange.fromInclusive(); y <= yRange.toInclusive(); y++) {
-                    coordinates.add(new Coordinate(x, y));
-                }
+    public static HashSet<Coordinate> parseClayVein(String value) {
+        String[] parts = value.split(", ");
+        boolean xFirst = parts[0].startsWith("x");
+        IntegerRange<Integer> xRange = parseRange(parts[xFirst ? 0 : 1].substring(2));
+        IntegerRange<Integer> yRange = parseRange(parts[xFirst ? 1 : 0].substring(2));
+        HashSet<Coordinate> coordinates = new HashSet<>();
+        for (long x = xRange.from(); x <= xRange.to(); x++) {
+            for (long y = yRange.from(); y <= yRange.to(); y++) {
+                coordinates.add(new Coordinate((int) x, (int) y));
             }
-            return coordinates;
         }
-
-        public Coordinate up() {
-            return new Coordinate(x, y - 1);
-        }
-
-        public Coordinate down() {
-            return new Coordinate(x, y + 1);
-        }
-
-        public Coordinate left() {
-            return new Coordinate(x - 1, y);
-        }
-
-        public Coordinate right() {
-            return new Coordinate(x + 1, y);
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (o == null || getClass() != o.getClass()) return false;
-            Coordinate that = (Coordinate) o;
-            return x == that.x && y == that.y;
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(x, y);
-        }
+        return coordinates;
     }
 
-    public record Range(int fromInclusive, int toInclusive) {
-        public static Range parse(String value) {
-            String[] parts = value.split("\\.\\.");
-            if (parts.length == 1) return ofSingle(Integer.parseInt(parts[0]));
-            return new Range(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
-        }
-
-        public static Range ofSingle(int value) {
-            return new Range(value, value);
-        }
+    private static IntegerRange<Integer> parseRange(String value) {
+        String[] parts = value.split("\\.\\.");
+        int from = Integer.parseInt(parts[0]);
+        return new IntegerRange<>(from, parts.length == 1 ? from : Integer.parseInt(parts[1]));
     }
 
     public record CaveState(HashSet<Coordinate> clays,

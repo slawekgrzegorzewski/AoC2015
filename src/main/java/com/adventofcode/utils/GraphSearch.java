@@ -2,6 +2,7 @@ package com.adventofcode.utils;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -11,6 +12,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.PriorityQueue;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 
@@ -38,11 +41,48 @@ public final class GraphSearch {
 
     public static <T> Optional<SearchResult<T>> dijkstra(T start, Predicate<? super T> isGoal,
                                                          NextNodes<T> nextNodes) {
-        return aStar(start, isGoal, nextNodes, node -> 0);
+        return aStar(start, isGoal, nextNodes, _ -> 0);
     }
 
     public static <T> Map<T, Long> dijkstra(T start, NextNodes<T> nextNodes) {
-        return aStar(start, nextNodes, node -> 0);
+        return aStar(start, nextNodes, _ -> 0);
+    }
+
+    public static <T> Optional<SearchResult<T>> bfs(T start,
+                                                    Predicate<? super T> isGoal,
+                                                    Function<? super T, ? extends Iterable<? extends T>> neighbors) {
+        Objects.requireNonNull(isGoal);
+        return searchBreadthFirst(start, isGoal, neighbors, new HashMap<>());
+    }
+
+    public static <T> Map<T, Integer> bfs(T start, Function<? super T, ? extends Iterable<? extends T>> neighbors) {
+        var distances = new HashMap<T, Integer>();
+        searchBreadthFirst(start, null, neighbors, distances);
+        return Map.copyOf(distances);
+    }
+
+    public static <T> List<Set<T>> connectedComponents(
+            Collection<? extends T> nodes, Function<? super T, ? extends Iterable<? extends T>> neighbors) {
+        Objects.requireNonNull(neighbors);
+        var remaining = new HashSet<T>(nodes);
+        var components = new ArrayList<Set<T>>();
+        for (T start : nodes) {
+            if (!remaining.contains(start)) {
+                continue;
+            }
+            Set<T> component = bfs(start, node -> {
+                var candidates = new ArrayList<T>();
+                for (T neighbor : neighbors.apply(node)) {
+                    if (remaining.contains(neighbor)) {
+                        candidates.add(neighbor);
+                    }
+                }
+                return candidates;
+            }).keySet();
+            components.add(component);
+            remaining.removeAll(component);
+        }
+        return List.copyOf(components);
     }
 
     public static <T> Optional<SearchResult<T>> dfs(T start, Predicate<? super T> isGoal,
@@ -79,7 +119,6 @@ public final class GraphSearch {
         return Optional.empty();
     }
 
-    /** Returns first-discovery depths in DFS order. All traversed edges must have weight 1. */
     public static <T> Map<T, Long> dfs(T start, NextNodes<T> nextNodes) {
         Objects.requireNonNull(start);
         Objects.requireNonNull(nextNodes);
@@ -105,19 +144,62 @@ public final class GraphSearch {
         return Map.copyOf(depths);
     }
 
-    public static <T> Optional<SearchResult<T>> aStar(T start, Predicate<? super T> isGoal,
-                                                      NextNodes<T> nextNodes, ToLongFunction<? super T> heuristic) {
+    public static <T> Optional<SearchResult<T>> aStar(T start,
+                                                      Predicate<? super T> isGoal,
+                                                      NextNodes<T> nextNodes,
+                                                      ToLongFunction<? super T> heuristic) {
         Objects.requireNonNull(isGoal);
         return searchByPriority(start, isGoal, nextNodes, heuristic, new HashMap<>());
     }
 
-    public static <T> Map<T, Long> aStar(T start, NextNodes<T> nextNodes, ToLongFunction<? super T> heuristic) {
+    public static <T> Map<T, Long> aStar(T start,
+                                         NextNodes<T> nextNodes,
+                                         ToLongFunction<? super T> heuristic) {
         var bestCosts = new HashMap<T, Long>();
         searchByPriority(start, null, nextNodes, heuristic, bestCosts);
         return Map.copyOf(bestCosts);
     }
 
-    private static <T> Optional<SearchResult<T>> searchByPriority(T start, Predicate<? super T> isGoal,
+    private static <T> Optional<SearchResult<T>> searchBreadthFirst(
+            T start, Predicate<? super T> isGoal,
+            Function<? super T, ? extends Iterable<? extends T>> neighbors, Map<T, Integer> distances) {
+        Objects.requireNonNull(start);
+        Objects.requireNonNull(neighbors);
+
+        if (isGoal != null && isGoal.test(start)) {
+            return Optional.of(new SearchResult<>(List.of(start), 0));
+        }
+
+        var parents = isGoal == null ? null : new HashMap<T, T>();
+        var queue = new ArrayDeque<T>();
+        distances.put(start, 0);
+        queue.addLast(start);
+
+        while (!queue.isEmpty()) {
+            T node = queue.removeFirst();
+            int nextDistance = distances.get(node) + 1;
+            for (T neighbor : neighbors.apply(node)) {
+                if (distances.putIfAbsent(neighbor, nextDistance) != null) {
+                    continue;
+                }
+                if (isGoal != null) {
+                    parents.put(neighbor, node);
+                    if (isGoal.test(neighbor)) {
+                        var path = new ArrayList<T>();
+                        for (T step = neighbor; step != null; step = parents.get(step)) {
+                            path.add(step);
+                        }
+                        return Optional.of(new SearchResult<>(path.reversed(), nextDistance));
+                    }
+                }
+                queue.addLast(neighbor);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static <T> Optional<SearchResult<T>> searchByPriority(T start,
+                                                                  Predicate<? super T> isGoal,
                                                                   NextNodes<T> nextNodes,
                                                                   ToLongFunction<? super T> heuristic,
                                                                   Map<T, Long> bestCosts) {

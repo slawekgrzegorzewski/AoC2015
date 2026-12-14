@@ -1,19 +1,17 @@
 package com.adventofcode.y2026.input;
 
-import com.adventofcode.y2026.Day7;
-import com.adventofcode.y2026.Day8;
+import com.adventofcode.utils.plane.CharGrid;
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Vector;
 import com.adventofcode.y2026.Day10;
 import com.adventofcode.y2026.Day12;
-import org.jspecify.annotations.NonNull;
+import com.adventofcode.y2026.Day7;
+import com.adventofcode.y2026.Day8;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static com.adventofcode.utils.Utils.getInputFromFile;
 
@@ -36,11 +34,7 @@ public class Input {
     }
 
     public static char[][] linesToCharMap(List<String> fileLines) {
-        char[][] map = new char[fileLines.size()][fileLines.getFirst().length()];
-        for (int i = 0; i < fileLines.size(); i++) {
-            map[i] = fileLines.get(i).toCharArray();
-        }
-        return map;
+        return CharGrid.parseLines(fileLines);
     }
 
     public static List<String> day4() throws IOException {
@@ -77,7 +71,7 @@ public class Input {
         Pattern BETWEEN = Pattern.compile("([A-Z]+) is between ([A-Z]+) and ([A-Z]+)");
         Pattern VECTOR_FROM = Pattern.compile("([A-Z]+) is ([+-]*[0-9]+),([+-]*[0-9]+) from ([A-Z]+)");
         Set<String> allLocations = new HashSet<>();
-        Map<String, Day7.DirectLocation> directLocations = new HashMap<>();
+        Map<String, Coordinate> directLocations = new HashMap<>();
         Map<String, Set<Object>> instructions = new HashMap<>();
         for (String line : getInputFromFile("/y2026/day7")) {
             Matcher directLocationMatcher = DIRECT_LOCATION.matcher(line);
@@ -86,7 +80,7 @@ public class Input {
                 allLocations.add(id);
                 directLocations.put(
                         id,
-                        new Day7.DirectLocation(
+                        new Coordinate(
                                 Integer.parseInt(directLocationMatcher.group(2)),
                                 Integer.parseInt(directLocationMatcher.group(3))));
                 continue;
@@ -115,10 +109,11 @@ public class Input {
                 allLocations.add(to);
                 int x = Integer.parseInt(vectorMatcher.group(2));
                 int y = Integer.parseInt(vectorMatcher.group(3));
+                Vector offset = new Vector(x, y);
                 instructions.computeIfAbsent(from, _ -> new HashSet<>())
-                        .add(new Day7.VectorFromInstruction(to, x, y));
+                        .add(new Day7.VectorFromInstruction(to, offset));
                 instructions.computeIfAbsent(to, _ -> new HashSet<>())
-                        .add(new Day7.VectorFromInstruction(from, -x, -y));
+                        .add(new Day7.VectorFromInstruction(from, offset.negate()));
                 continue;
             }
             throw new IllegalStateException(line + " doesn't match any pattern");

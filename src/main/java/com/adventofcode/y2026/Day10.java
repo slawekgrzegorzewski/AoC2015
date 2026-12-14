@@ -1,14 +1,17 @@
 package com.adventofcode.y2026;
 
+import com.adventofcode.utils.GraphSearch;
+import com.adventofcode.utils.plane.CharGrid;
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Direction;
 import com.adventofcode.y2026.input.Input;
 
 import java.io.IOException;
 import java.util.*;
 
-import static java.util.Optional.empty;
-import static java.util.Optional.of;
-
 public class Day10 {
+    private static final List<Direction> DIRECTIONS = List.of(Direction.RIGHT, Direction.LEFT, Direction.UP, Direction.DOWN);
+
     private final List<RegionMap> regions;
 
 
@@ -45,45 +48,50 @@ public class Day10 {
                     shelters.add(shelter);
                 });
 
-        PriorityQueue<AStarNode> openSet = new PriorityQueue<>();
-        Map<List<Coordinate>, Integer> bestGCost = new HashMap<>();
+        return GraphSearch.aStar(
+                        robots,
+                        shelters::equals,
+                        positions -> nextPositions(region, positions),
+                        positions -> calculateHeuristic(region, positions, shelters))
+                .map(result -> toDirections(region, result.path()));
+    }
 
-        int initialH = calculateHeuristic(region, robots, shelters);
-        openSet.add(new AStarNode(robots, "", 0, initialH));
-        bestGCost.put(robots, 0);
-
-        while (!openSet.isEmpty()) {
-            AStarNode current = openSet.poll();
-            List<Coordinate> currentPositions = current.positions();
-
-            if (current.gCost() > bestGCost.getOrDefault(currentPositions, Integer.MAX_VALUE)) {
-                continue;
-            }
-
-            if (currentPositions.equals(shelters)) {
-                return Optional.of(current.path());
-            }
-
-            int nextG = current.gCost() + 1;
-
-            for (char direction : new char[]{'R', 'L', 'U', 'D'}) {
-                List<Coordinate> nextPositions = region.moveRobots(currentPositions, direction);
-                if (nextPositions.equals(currentPositions)) {
-                    continue;
-                }
-                if (nextG < bestGCost.getOrDefault(nextPositions, Integer.MAX_VALUE)) {
-                    bestGCost.put(nextPositions, nextG);
-                    int h = calculateHeuristic(region, nextPositions, shelters);
-                    openSet.add(new AStarNode(
-                            nextPositions,
-                            current.path() + direction,
-                            nextG,
-                            nextG + h
-                    ));
-                }
+    private static List<GraphSearch.NextNode<List<Coordinate>>> nextPositions(RegionMap region, List<Coordinate> positions) {
+        List<GraphSearch.NextNode<List<Coordinate>>> neighbors = new ArrayList<>(DIRECTIONS.size());
+        for (Direction direction : DIRECTIONS) {
+            List<Coordinate> next = region.moveRobots(positions, command(direction));
+            if (!next.equals(positions)) {
+                neighbors.add(new GraphSearch.NextNode<>(next, 1));
             }
         }
-        return Optional.empty();
+        return neighbors;
+    }
+
+    private static String toDirections(RegionMap region, List<List<Coordinate>> path) {
+        StringBuilder directions = new StringBuilder(path.size() - 1);
+        for (int i = 1; i < path.size(); i++) {
+            directions.append(directionBetween(region, path.get(i - 1), path.get(i)));
+        }
+        return directions.toString();
+    }
+
+    private static char directionBetween(RegionMap region, List<Coordinate> from, List<Coordinate> to) {
+        for (Direction direction : DIRECTIONS) {
+            char command = command(direction);
+            if (region.moveRobots(from, command).equals(to)) {
+                return command;
+            }
+        }
+        throw new IllegalStateException("No direction connects consecutive robot positions");
+    }
+
+    private static char command(Direction direction) {
+        return switch (direction) {
+            case RIGHT -> 'R';
+            case LEFT -> 'L';
+            case UP -> 'U';
+            case DOWN -> 'D';
+        };
     }
 
     private int calculateHeuristic(RegionMap region, List<Coordinate> current, List<Coordinate> targets) {
@@ -95,24 +103,6 @@ public class Day10 {
             }
         }
         return maxDist;
-    }
-
-    public record Coordinate(int x, int y) {
-        public Coordinate up() {
-            return new Coordinate(x, y - 1);
-        }
-
-        public Coordinate down() {
-            return new Coordinate(x, y + 1);
-        }
-
-        public Coordinate left() {
-            return new Coordinate(x - 1, y);
-        }
-
-        public Coordinate right() {
-            return new Coordinate(x + 1, y);
-        }
     }
 
     public record RegionMap(Map<Coordinate, Coordinate> robotToShelter,
@@ -141,21 +131,11 @@ public class Day10 {
                     Coordinate coordinate = new Coordinate(x, y);
                     if (map[y][x] != '#') {
                         Map<Character, Coordinate> pointTransitions = new HashMap<>();
-                        Coordinate up = coordinate.up();
-                        if (get(map, up).filter(c -> c != '#').isPresent()) {
-                            pointTransitions.put('U', up);
-                        }
-                        Coordinate down = coordinate.down();
-                        if (get(map, down).filter(c -> c != '#').isPresent()) {
-                            pointTransitions.put('D', down);
-                        }
-                        Coordinate left = coordinate.left();
-                        if (get(map, left).filter(c -> c != '#').isPresent()) {
-                            pointTransitions.put('L', left);
-                        }
-                        Coordinate right = coordinate.right();
-                        if (get(map, right).filter(c -> c != '#').isPresent()) {
-                            pointTransitions.put('R', right);
+                        for (Direction direction : DIRECTIONS) {
+                            Coordinate next = coordinate.move(direction);
+                            if (next.getValue(map).filter(c -> c != '#').isPresent()) {
+                                pointTransitions.put(command(direction), next);
+                            }
                         }
 
                         transitions.put(coordinate, pointTransitions);
@@ -163,23 +143,11 @@ public class Day10 {
                 }
             }
             Map<Coordinate, Map<Coordinate, Integer>> sheltersDistances = new HashMap<>();
-            List<Coordinate> robots = find(map, '@');
-            List<Coordinate> shelters = find(map, 'S');
+            CharGrid grid = new CharGrid(map);
+            List<Coordinate> robots = grid.findAll('@');
+            List<Coordinate> shelters = grid.findAll('S');
             for (Coordinate shelter : shelters) {
-                Map<Coordinate, Integer> distances = new HashMap<>();
-                distances.put(shelter, 0);
-                ArrayDeque<Coordinate> toVisit = new ArrayDeque<>();
-                toVisit.addLast(shelter);
-                while (!toVisit.isEmpty()) {
-                    Coordinate coordinate = toVisit.removeFirst();
-                    int coordinateChildrenDistance = distances.get(coordinate) + 1;
-                    for (Coordinate next : transitions.get(coordinate).values()) {
-                        if (distances.containsKey(next)) continue;
-                        toVisit.add(next);
-                        distances.put(next, coordinateChildrenDistance);
-                    }
-                }
-                sheltersDistances.put(shelter, distances);
+                sheltersDistances.put(shelter, GraphSearch.bfs(shelter, coordinate -> transitions.get(coordinate).values()));
             }
             Map<Coordinate, Coordinate> robotsToShelters = new HashMap<>();
             for (Coordinate robot : robots) {
@@ -198,39 +166,6 @@ public class Day10 {
             return robots.stream()
                     .map(robot -> transitions.get(robot).getOrDefault(direction, robot))
                     .toList();
-        }
-    }
-
-    private static List<Coordinate> find(char[][] map, char value) {
-        List<Coordinate> result = new ArrayList<>();
-        for (int y = 0; y < map.length; y++) {
-            char[] line = map[y];
-            for (int x = 0; x < line.length; x++) {
-                if (line[x] == value) {
-                    result.add(new Coordinate(x, y));
-                }
-            }
-        }
-        return result;
-    }
-
-    private static Optional<Character> get(char[][] map, Coordinate c) {
-        int x = c.x();
-        int y = c.y();
-        if (x >= 0 && y >= 0 && x < map[0].length && y < map.length) {
-            return of(map[y][x]);
-        }
-        return empty();
-    }
-
-    public record AStarNode(List<Coordinate> positions, String path, int gCost, int fCost)
-            implements Comparable<AStarNode> {
-        @Override
-        public int compareTo(AStarNode other) {
-            if (this.fCost != other.fCost) {
-                return Integer.compare(this.fCost, other.fCost);
-            }
-            return Integer.compare(other.gCost, this.gCost);
         }
     }
 }

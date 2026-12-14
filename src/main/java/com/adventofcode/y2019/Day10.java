@@ -1,5 +1,8 @@
 package com.adventofcode.y2019;
 
+import com.adventofcode.utils.Utils;
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Vector;
 import com.adventofcode.y2019.input.Input;
 import org.jspecify.annotations.NonNull;
 
@@ -42,7 +45,7 @@ public class Day10 {
                 ArrayList<Coordinate> asteroidsInDirection = asteroidsByDirection.get(direction);
                 if (asteroidsInDirection.size() > loop) {
                     if (++removed == 200) {
-                        asteroidsInDirection.sort(Comparator.comparingInt(base::manhattanDistance));
+                        asteroidsInDirection.sort(Comparator.comparingLong(base::manhattanDistance));
                         Coordinate coordinate = asteroidsInDirection.get(loop);
                         return coordinate.x() * 100L + coordinate.y();
                     }
@@ -61,18 +64,15 @@ public class Day10 {
         return uniqueValues.size();
     }
 
-    public record Coordinate(int x, int y) {
-        public int manhattanDistance(Coordinate that) {
-            return Math.abs(x - that.x()) + Math.abs(y - that.y);
-        }
-    }
-
     public record Direction(int dx, int dy, double angle) implements Comparable<Direction> {
         public static Direction between(Coordinate start, Coordinate end) {
-            int dx = end.x() - start.x();
-            int dy = end.y() - start.y();
-            int gcd = gcd(dx, dy);
-            return new Direction(dx / gcd, dy / gcd, angle(dx / gcd, dy / gcd));
+            Vector delta = new Vector(start, end);
+            int dx = delta.x();
+            int dy = delta.y();
+            long gcd = Utils.gcd(dx, dy);
+            int stepX = (int) (dx / gcd);
+            int stepY = (int) (dy / gcd);
+            return new Direction(stepX, stepY, angle(stepX, stepY));
         }
 
         private static double angle(int dx, int dy) {
@@ -83,17 +83,6 @@ public class Day10 {
         @Override
         public int compareTo(@NonNull Direction that) {
             return Double.compare(this.angle(), that.angle());
-        }
-
-        static int gcd(int a, int b) {
-            a = Math.abs(a);
-            b = Math.abs(b);
-            while (b != 0) {
-                int remainder = a % b;
-                a = b;
-                b = remainder;
-            }
-            return a;
         }
     }
 }

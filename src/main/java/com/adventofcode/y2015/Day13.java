@@ -1,5 +1,6 @@
 package com.adventofcode.y2015;
 
+import com.adventofcode.utils.Utils.Permutations;
 import com.adventofcode.y2015.input.Input;
 
 import java.io.IOException;
@@ -30,12 +31,13 @@ public class Day13 {
     }
 
     private long findBestHappinessArrangement() {
-        MinMax optimumArrangements = findOptimumArrangements();
-        System.out.println("optimumArrangements.min() = " + optimumArrangements.min());
-        print(optimumArrangements.minArrangement());
-        System.out.println("optimumArrangements.max() = " + optimumArrangements.max());
-        print(optimumArrangements.maxArrangement());
-        return optimumArrangements.max();
+        var optimumArrangements = Permutations.findExtrema(persons, arrangement -> calculateHappiness(arrangement, input))
+                .orElseThrow();
+        System.out.println("optimumArrangements.min() = " + optimumArrangements.minimum().score());
+        print(optimumArrangements.minimum().values());
+        System.out.println("optimumArrangements.max() = " + optimumArrangements.maximum().score());
+        print(optimumArrangements.maximum().values());
+        return optimumArrangements.maximum().score();
     }
 
     private void modifyInput() {
@@ -44,36 +46,6 @@ public class Day13 {
             input.put(new Input.StringPair("me", person), 0);
         });
         persons.add("me");
-    }
-
-    private MinMax findOptimumArrangements() {
-        int i = 0;
-        int size = persons.size();
-        int[] indexes = new int[size];
-        long minHappinessSeen = Long.MAX_VALUE;
-        List<String> minArrangement = Collections.emptyList();
-        long maxHappinessSeen = Long.MIN_VALUE;
-        List<String> maxArrangement = Collections.emptyList();
-        while (i < size) {
-            if (indexes[i] < i) {
-                swap(persons, i % 2 == 0 ? 0 : indexes[i], i);
-                indexes[i]++;
-                i = 0;
-                OptionalLong happiness = calculateHappiness(persons, input);
-                if (happiness.isPresent() && happiness.getAsLong() < minHappinessSeen) {
-                    minHappinessSeen = happiness.getAsLong();
-                    minArrangement = new ArrayList<>(persons);
-                }
-                if (happiness.isPresent() && happiness.getAsLong() > maxHappinessSeen) {
-                    maxHappinessSeen = happiness.getAsLong();
-                    maxArrangement = new ArrayList<>(persons);
-                }
-            } else {
-                indexes[i] = 0;
-                i++;
-            }
-        }
-        return new MinMax(minHappinessSeen, minArrangement, maxHappinessSeen, maxArrangement);
     }
 
     private OptionalLong calculateHappiness(List<String> persons, Map<Input.StringPair, Integer> input) {
@@ -95,16 +67,7 @@ public class Day13 {
         return OptionalLong.of(happiness);
     }
 
-    private void swap(List<String> nodes, int i, int j) {
-        String city = nodes.get(i);
-        nodes.set(i, nodes.get(j));
-        nodes.set(j, city);
-    }
-
     private void print(List<String> nodes) {
         System.out.println(String.join(" -> ", nodes));
-    }
-
-    private record MinMax(long min, List<String> minArrangement, long max, List<String> maxArrangement) {
     }
 }

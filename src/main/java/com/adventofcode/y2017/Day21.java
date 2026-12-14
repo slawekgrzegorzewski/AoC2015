@@ -1,5 +1,6 @@
 package com.adventofcode.y2017;
 
+import com.adventofcode.utils.plane.CharGrid;
 import com.adventofcode.y2017.input.Input;
 
 import java.io.IOException;
@@ -16,9 +17,9 @@ public class Day21 {
         Input.day21().forEach((key, value) -> {
             char[][] cell = fromString(key);
             for (int i = 0; i < 4; i++) {
-                enhancements.put(getString(cell, "/"), value);
-                enhancements.put(getString(flipHorizontally(cell), "/"), value);
-                enhancements.put(getString(flipVertically(cell), "/"), value);
+                enhancements.put(getString(cell), value);
+                enhancements.put(getString(flipHorizontally(cell)), value);
+                enhancements.put(getString(flipVertically(cell)), value);
                 cell = rotate(cell);
             }
         });
@@ -61,7 +62,7 @@ public class Day21 {
                 for (int k = 0; k < stepSize; k++) {
                     System.arraycopy(paint[row + k], column, cell[k], 0, stepSize);
                 }
-                copy(newPaint, enhancements.get(getString(cell, "/")), row, column, stepSize);
+                copy(newPaint, enhancements.get(getString(cell)), row, column, stepSize);
             }
         }
     }
@@ -109,18 +110,14 @@ public class Day21 {
         return rotated;
     }
 
-    private static void print(char[][] array) {
-        System.out.println(getString(array, "\n"));
-    }
-
-    private static String getString(char[][] array, String delimiter) {
+    private static String getString(char[][] array) {
         return Arrays.stream(array)
                 .map(String::new)
-                .collect(Collectors.joining(delimiter));
+                .collect(Collectors.joining("/"));
     }
 
     private char[][] fromString(String value) {
-        return Arrays.stream(value.split("/")).map(String::toCharArray).toArray(char[][]::new);
+        return CharGrid.parseLines(Arrays.asList(value.split("/")));
     }
 
 }

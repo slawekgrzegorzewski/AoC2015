@@ -1,5 +1,8 @@
 package com.adventofcode.y2019;
 
+import com.adventofcode.utils.GraphSearch;
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Direction;
 import com.adventofcode.y2019.input.Input;
 import com.adventofcode.y2019.intcode.IntcodeComputer;
 import com.adventofcode.y2019.intcode.commands.Memory;
@@ -9,12 +12,12 @@ import java.io.IOException;
 import java.util.*;
 import java.util.function.LongConsumer;
 import java.util.function.LongSupplier;
-import java.util.stream.Stream;
 
 import static com.adventofcode.y2019.Day15.CellType.WALL;
 import static java.util.function.Predicate.not;
 
 public class Day15 {
+    private static final List<Direction> MOVE_ORDER = List.of(Direction.UP, Direction.DOWN, Direction.RIGHT, Direction.LEFT);
     private final List<Long> program;
     private final Map<Coordinate, Integer> distances;
 
@@ -24,7 +27,7 @@ public class Day15 {
     }
 
     long part1() {
-        return distances.get(new Coordinate(0, 0));
+        return distances.get(Coordinate.zero());
     }
 
     long part2() {
@@ -44,12 +47,12 @@ public class Day15 {
 
     public static class Explorer {
         private final Map<Coordinate, Cell> map = new HashMap<>();
-        private Coordinate current = new Coordinate(0, 0);
+        private Coordinate current = Coordinate.zero();
 
         public Explorer() {
             Cell startCell = new Cell();
             startCell.type = CellType.EMPTY;
-            startCell.toDiscover = new ArrayList<>(List.of(current.north(), current.south(), current.east(), current.west()));
+            startCell.toDiscover = new ArrayList<>(MOVE_ORDER.stream().map(current::move).toList());
             map.put(current, startCell);
         }
 
@@ -61,17 +64,17 @@ public class Day15 {
                 if (cell.arrivedFrom != null) {
                     Direction oppositeDirection = cell.arrivedFrom.opposite();
                     current = current.move(oppositeDirection);
-                    return oppositeDirection.code();
+                    return movementCode(oppositeDirection);
                 } else {
                     return 0;
                 }
             } else {
-                Direction direction = current.direction(nextMove);
+                Direction direction = directionBetween(current, nextMove);
                 Cell nextCell = new Cell();
                 nextCell.arrivedFrom = direction;
                 map.put(nextMove, nextCell);
                 current = nextMove;
-                return direction.code();
+                return movementCode(direction);
             }
         }
 
@@ -92,7 +95,7 @@ public class Day15 {
                 case OXYGEN_SYSTEM:
                     cell.toDiscover =
                             new ArrayList<>(
-                                    Stream.of(current.north(), current.south(), current.east(), current.west())
+                                    MOVE_ORDER.stream().map(current::move)
                                             .filter(not(map::containsKey))
                                             .toList());
                     break;
@@ -102,67 +105,24 @@ public class Day15 {
         }
     }
 
-    public record Coordinate(int x, int y) {
-        public Coordinate north() {
-            return new Coordinate(x, y + 1);
-        }
+    private static Direction directionBetween(Coordinate from, Coordinate to) {
+        return MOVE_ORDER.stream()
+                .filter(direction -> from.move(direction).equals(to))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Unexpected move to " + to));
+    }
 
-        public Coordinate south() {
-            return new Coordinate(x, y - 1);
-        }
-
-        public Coordinate east() {
-            return new Coordinate(x + 1, y);
-        }
-
-        public Coordinate west() {
-            return new Coordinate(x - 1, y);
-        }
-
-        private Coordinate move(Direction direction) {
-            return switch (direction) {
-                case EAST -> east();
-                case WEST -> west();
-                case NORTH -> north();
-                case SOUTH -> south();
-            };
-        }
-
-        public Direction direction(Coordinate nextMove) {
-            return switch (nextMove) {
-                case Coordinate c when c.equals(north()) -> Direction.NORTH;
-                case Coordinate c when c.equals(south()) -> Direction.SOUTH;
-                case Coordinate c when c.equals(east()) -> Direction.EAST;
-                case Coordinate c when c.equals(west()) -> Direction.WEST;
-                default -> throw new IllegalStateException("Unexpected value: " + nextMove);
-            };
-        }
+    private static int movementCode(Direction direction) {
+        return switch (direction) {
+            case UP -> 1;
+            case DOWN -> 2;
+            case LEFT -> 3;
+            case RIGHT -> 4;
+        };
     }
 
     public enum CellType {
         WALL, EMPTY, OXYGEN_SYSTEM
-    }
-
-    public enum Direction {
-        EAST(4), WEST(3), NORTH(1), SOUTH(2);
-        private final int code;
-
-        Direction(int code) {
-            this.code = code;
-        }
-
-        public Direction opposite() {
-            return switch (this) {
-                case EAST -> WEST;
-                case WEST -> EAST;
-                case NORTH -> SOUTH;
-                case SOUTH -> NORTH;
-            };
-        }
-
-        public int code() {
-            return code;
-        }
     }
 
     public static class Cell {
@@ -180,32 +140,16 @@ public class Day15 {
     }
 
     private static Map<Coordinate, Integer> shortestDistances(Map<Coordinate, Cell> map, Coordinate start) {
-        Map<Coordinate, Integer> distances = new HashMap<>();
-        Deque<Coordinate> queue = new ArrayDeque<>();
-        distances.put(start, 0);
-        queue.addLast(start);
-
-        while (!queue.isEmpty()) {
-            Coordinate current = queue.removeFirst();
-            Cell cell = map.get(current);
-            if (cell == null || cell.type == null || cell.type == WALL) {
-                continue;
-            }
-
-            int distance = distances.get(current) + 1;
-            for (Direction direction : Direction.values()) {
-                Coordinate neighbor = current.move(direction);
-                if (distances.containsKey(neighbor)) {
-                    continue;
-                }
-                Cell neighborCell = map.get(neighbor);
-                if (neighborCell == null || neighborCell.type == null || neighborCell.type == WALL) {
-                    continue;
-                }
-                distances.put(neighbor, distance);
-                queue.addLast(neighbor);
-            }
+        if (!isWalkable(map.get(start))) {
+            return Map.of(start, 0);
         }
-        return distances;
+        return GraphSearch.bfs(start, current -> MOVE_ORDER.stream()
+                .map(current::move)
+                .filter(neighbor -> isWalkable(map.get(neighbor)))
+                .toList());
+    }
+
+    private static boolean isWalkable(Cell cell) {
+        return cell != null && cell.type != null && cell.type != WALL;
     }
 }

@@ -1,5 +1,7 @@
 package com.adventofcode.y2016;
 
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Direction;
 import com.adventofcode.y2016.input.Input;
 import org.jspecify.annotations.NonNull;
 
@@ -30,33 +32,21 @@ public class Day17 {
 
     String[] work() {
         List<Node> nodes = new ArrayList<>();
-        Node startNode = new Node("", UP_INDEX, UP_INDEX, new ArrayList<>());
+        Node startNode = new Node("", Coordinate.zero(), new ArrayList<>());
         nodes.add(startNode);
         return walk(nodes, startNode, null, null);
     }
 
     private String[] walk(List<Node> nodes, Node node, String minSolution, String maxSolution) {
-        if (node.x == 3 && node.y == 3) {
+        if (node.position().equals(new Coordinate(3, 3))) {
             return compileResult(node, minSolution, maxSolution);
         }
         List<Node> newNodes = new ArrayList<>();
         char[] openDoorsMarker = firstFourCharsOfMd5(passcode + node.path, md);
-        if (OPEN_DOOR_CHARS.contains(openDoorsMarker[UP_INDEX]) && node.y > 0) {
-            Node newNode = new Node(node.path + "U", node.x, node.y - 1, new ArrayList<>());
-            newNodes.add(newNode);
-        }
-        if (OPEN_DOOR_CHARS.contains(openDoorsMarker[DOWN_INDEX]) && node.y < 3) {
-            Node newNode = new Node(node.path + "D", node.x, node.y + 1, new ArrayList<>());
-            newNodes.add(newNode);
-        }
-        if (OPEN_DOOR_CHARS.contains(openDoorsMarker[LEFT_INDEX]) && node.x > 0) {
-            Node newNode = new Node(node.path + "L", node.x - 1, node.y, new ArrayList<>());
-            newNodes.add(newNode);
-        }
-        if (OPEN_DOOR_CHARS.contains(openDoorsMarker[RIGHT_INDEX]) && node.x < 3) {
-            Node newNode = new Node(node.path + "R", node.x + 1, node.y, new ArrayList<>());
-            newNodes.add(newNode);
-        }
+        addMove(newNodes, node, openDoorsMarker[UP_INDEX], Direction.UP, 'U');
+        addMove(newNodes, node, openDoorsMarker[DOWN_INDEX], Direction.DOWN, 'D');
+        addMove(newNodes, node, openDoorsMarker[LEFT_INDEX], Direction.LEFT, 'L');
+        addMove(newNodes, node, openDoorsMarker[RIGHT_INDEX], Direction.RIGHT, 'R');
         nodes.addAll(newNodes);
         node.children.addAll(newNodes);
         for (Node newNode : newNodes) {
@@ -69,6 +59,15 @@ public class Day17 {
             }
         }
         return new String[]{minSolution, maxSolution};
+    }
+
+    private void addMove(List<Node> nodes, Node node, char door, Direction direction, char movement) {
+        if (OPEN_DOOR_CHARS.contains(door)) {
+            Coordinate position = node.position().move(direction);
+            if (position.x() >= 0 && position.x() < 4 && position.y() >= 0 && position.y() < 4) {
+                nodes.add(new Node(node.path() + movement, position, new ArrayList<>()));
+            }
+        }
     }
 
     private static String @NonNull [] compileResult(Node node, String minSolution, String maxSolution) {
@@ -89,7 +88,7 @@ public class Day17 {
         return shortestAndLongestPath[1].length();
     }
 
-    private record Node(String path, int x, int y, List<Node> children) {
+    private record Node(String path, Coordinate position, List<Node> children) {
     }
 
     private char[] firstFourCharsOfMd5(String value, MessageDigest md) {

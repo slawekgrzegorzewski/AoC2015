@@ -1,5 +1,8 @@
 package com.adventofcode.y2019;
 
+import com.adventofcode.utils.plane.Bounds2D;
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Direction;
 import com.adventofcode.y2019.input.Input;
 import com.adventofcode.y2019.intcode.IntcodeComputer;
 import com.adventofcode.y2019.intcode.commands.Memory;
@@ -12,10 +15,6 @@ import java.util.concurrent.LinkedBlockingDeque;
 public class Day11 {
     public static final long HALT_SIGNAL = Long.MIN_VALUE;
     public static final long EXCEPTION_SIGNAL = Long.MAX_VALUE;
-    public static final int UP = 0;
-    public static final int RIGHT = 1;
-    public static final int DOWN = 2;
-    public static final int LEFT = 3;
     public static final long BLACK = 0L;
     public static final long WHITE = 1L;
     private final List<Long> program;
@@ -49,11 +48,11 @@ public class Day11 {
         });
         thread.start();
 
-        Coordinate robotPosition = new Coordinate(0, 0);
+        Coordinate robotPosition = Coordinate.zero();
         Set<Coordinate> painted = new HashSet<>();
         Map<Coordinate, Long> positionsColor = new HashMap<>();
         positionsColor.put(robotPosition, initialColor);
-        int robotDirection = UP;
+        Direction robotDirection = Direction.UP;
         while (true) {
             long currentColor = positionsColor.getOrDefault(robotPosition, BLACK);
             input.add(currentColor);
@@ -67,29 +66,17 @@ public class Day11 {
             long direction = output.take();
             painted.add(robotPosition);
             positionsColor.put(robotPosition, color);
-            robotDirection += (direction > 0 ? 1 : -1);
-            if (robotDirection > 3) {
-                robotDirection = 0;
-            } else if (robotDirection < 0) {
-                robotDirection = 3;
-            }
-            robotPosition = switch (robotDirection) {
-                case UP -> new Coordinate(robotPosition.x(), robotPosition.y() - 1);
-                case RIGHT -> new Coordinate(robotPosition.x() + 1, robotPosition.y());
-                case DOWN -> new Coordinate(robotPosition.x(), robotPosition.y() + 1);
-                case LEFT -> new Coordinate(robotPosition.x() - 1, robotPosition.y());
-                default -> throw new IllegalStateException("Unexpected value: " + robotDirection);
-            };
+            robotDirection = direction > 0 ? robotDirection.turnRight() : robotDirection.turnLeft();
+            robotPosition = robotPosition.move(robotDirection);
         }
         thread.join();
         return new RobotMovesResult(positionsColor, painted);
     }
 
     private void printPainting(Map<Coordinate, Long> painting) {
-        IntSummaryStatistics xStats = painting.keySet().stream().mapToInt(coordinate -> coordinate.x).summaryStatistics();
-        IntSummaryStatistics yStats = painting.keySet().stream().mapToInt(coordinate -> coordinate.y).summaryStatistics();
-        for (int y = yStats.getMin(); y <= yStats.getMax(); y++) {
-            for (int x = xStats.getMin(); x <= xStats.getMax(); x++) {
+        Bounds2D bounds = Bounds2D.enclosing(painting.keySet());
+        for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+            for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
                 Long color = painting.getOrDefault(new Coordinate(x, y), BLACK);
                 System.out.print(color == WHITE ? "#" : ".");
             }
@@ -115,9 +102,6 @@ public class Day11 {
                         throw new RuntimeException(e);
                     }
                 });
-    }
-
-    public record Coordinate(int x, int y) {
     }
 
     public record RobotMovesResult(Map<Coordinate, Long> painting, Set<Coordinate> painted) {

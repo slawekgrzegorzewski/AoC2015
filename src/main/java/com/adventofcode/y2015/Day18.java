@@ -1,5 +1,7 @@
 package com.adventofcode.y2015;
 
+import com.adventofcode.utils.plane.CharGrid;
+import com.adventofcode.utils.plane.Coordinate;
 import com.adventofcode.y2015.input.Input;
 
 import java.io.IOException;
@@ -21,7 +23,7 @@ public class Day18 {
     }
 
     private int animate(boolean powerOnCorners) {
-        char[][] newLights = copy(lights);
+        char[][] newLights = CharGrid.copyOf(lights);
         if (powerOnCorners) {
             powerOnLightsOnCorners(newLights);
         }
@@ -47,19 +49,11 @@ public class Day18 {
         newLights[newLights.length - 1][newLights[0].length - 1] = '#';
     }
 
-    private char[][] copy(char[][] lights) {
-        char[][] copy = new char[lights.length][lights[0].length];
-        for (int i = 0; i < lights.length; i++) {
-            System.arraycopy(lights[i], 0, copy[i], 0, lights[0].length);
-        }
-        return copy;
-    }
-
     private char[][] nextTurn(char[][] lights) {
         char[][] newLights = new char[lights.length][lights[0].length];
         for (int i = 0; i < lights.length; i++) {
             for (int j = 0; j < lights[0].length; j++) {
-                int poweredOnNeighbours = countPoweredOnNeighbours(i, j, lights);
+                int poweredOnNeighbours = countPoweredOnNeighbours(new Coordinate(j, i), lights);
                 if (lights[i][j] == '#') {
                     newLights[i][j] = (poweredOnNeighbours == 2 || poweredOnNeighbours == 3) ? '#' : '.';
                 } else if (lights[i][j] == '.') {
@@ -70,22 +64,11 @@ public class Day18 {
         return newLights;
     }
 
-    private int countPoweredOnNeighbours(int x, int y, char[][] lights) {
+    private int countPoweredOnNeighbours(Coordinate position, char[][] lights) {
         int count = 0;
-        for (int i = x - 1; i <= x + 1; i++) {
-            for (int j = y - 1; j <= y + 1; j++) {
-                if (i == x && j == y) continue;
-                if (i >= 0 && j >= 0 && i < lights.length && j < lights[0].length && lights[i][j] == '#')
-                    count++;
-            }
+        for (Coordinate neighbor : position.surroundings8()) {
+            if (neighbor.getValue(lights).orElse('.') == '#') count++;
         }
         return count;
-    }
-
-    private void print(char[][] lights) {
-        for (char[] row : lights) {
-            System.out.println(new String(row));
-        }
-        System.out.println();
     }
 }

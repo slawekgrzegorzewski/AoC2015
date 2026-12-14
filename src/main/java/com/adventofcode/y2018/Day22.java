@@ -1,6 +1,7 @@
 package com.adventofcode.y2018;
 
 import com.adventofcode.utils.Utils;
+import com.adventofcode.utils.plane.Coordinate;
 import com.adventofcode.y2018.input.Input;
 
 import java.io.IOException;
@@ -169,9 +170,6 @@ public class Day22 {
 
     private static int otherTool(int regionType, int tool) {
         return TOOLS - tool - forbiddenTool(regionType);
-    }
-
-    public record Coordinate(int x, int y) {
     }
 
     public record Cave(Coordinate target, int depth) {

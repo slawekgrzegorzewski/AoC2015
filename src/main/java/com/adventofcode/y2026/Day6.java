@@ -1,5 +1,7 @@
 package com.adventofcode.y2026;
 
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Vector;
 import com.adventofcode.y2026.input.Input;
 
 import java.io.IOException;
@@ -48,10 +50,9 @@ public class Day6 {
         for (Function<Coordinate, Coordinate> transform : transforms) {
             List<Coordinate> pointsTransformed = points.stream().map(transform).toList();
             if (checkPoints(pointsTransformed)) {
-                Coordinate point2026Transformed = transform.apply(point2026);
-                return "%d,%d".formatted(
-                        point2026Transformed.x() + (TARGET_POINTS.getFirst().x() - pointsTransformed.getFirst().x()),
-                        point2026Transformed.y() + (TARGET_POINTS.getFirst().y() - pointsTransformed.getFirst().y()));
+                Vector offset = new Vector(pointsTransformed.getFirst(), TARGET_POINTS.getFirst());
+                Coordinate point2026Transformed = transform.apply(point2026).add(offset);
+                return "%d,%d".formatted(point2026Transformed.x(), point2026Transformed.y());
             }
         }
         throw new IllegalStateException();
@@ -154,34 +155,5 @@ public class Day6 {
             }
         }
         throw new IllegalStateException("Not found");
-    }
-
-    public record Coordinate(int x, int y) {
-        public Coordinate add(Vector vector) {
-            return new Coordinate(x + vector.x(), y + vector.y());
-        }
-
-        public Coordinate mirrorHorizontally(Coordinate center) {
-            return new Coordinate(2 * center.x() - x, y);
-        }
-
-        public Coordinate rotateRight(Coordinate center, int rotations) {
-            return center.add(new Vector(center, this).rotateRight90Degrees(rotations));
-        }
-    }
-
-    public record Vector(int x, int y) {
-        public Vector(Coordinate from, Coordinate to) {
-            this(to.x() - from.x(), to.y() - from.y());
-        }
-
-        public Vector rotateRight90Degrees(int rotations) {
-            return switch (rotations) {
-                case 1 -> new Vector(y, -x);
-                case 2 -> new Vector(-x, -y);
-                case 3 -> new Vector(-y, x);
-                default -> throw new IllegalStateException("Unexpected value: " + rotations);
-            };
-        }
     }
 }

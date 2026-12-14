@@ -1,7 +1,8 @@
 package com.adventofcode.y2015;
 
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Direction;
 import com.adventofcode.y2015.input.Input;
-import com.adventofcode.y2015.input.XY;
 
 import java.io.IOException;
 import java.util.HashSet;
@@ -17,30 +18,40 @@ public class Day3 {
     }
 
     long part1() {
-        XY currentPosition = new XY(0, 0);
-        Set<XY> visitedHouses = new HashSet<>();
+        Coordinate currentPosition = Coordinate.zero();
+        Set<Coordinate> visitedHouses = new HashSet<>();
         visitedHouses.add(currentPosition);
         for (char c : input.toCharArray()) {
-            currentPosition = currentPosition.nextPosition(c);
+            currentPosition = currentPosition.move(direction(c));
             visitedHouses.add(currentPosition);
         }
         return visitedHouses.size();
     }
 
     long part2() {
-        XY santaPosition = new XY(0, 0);
-        XY roboSantaPosition = new XY(0, 0);
-        Set<XY> visitedHouses = new HashSet<>();
+        Coordinate santaPosition = Coordinate.zero();
+        Coordinate roboSantaPosition = Coordinate.zero();
+        Set<Coordinate> visitedHouses = new HashSet<>();
         visitedHouses.add(santaPosition);
         visitedHouses.add(roboSantaPosition);
         char[] charArray = input.toCharArray();
         for (int i = 0; i < charArray.length; i += 2) {
-            santaPosition = santaPosition.nextPosition(charArray[i]);
-            roboSantaPosition = roboSantaPosition.nextPosition(charArray[i + 1]);
+            santaPosition = santaPosition.move(direction(charArray[i]));
+            roboSantaPosition = roboSantaPosition.move(direction(charArray[i + 1]));
             visitedHouses.add(santaPosition);
             visitedHouses.add(roboSantaPosition);
         }
         return visitedHouses.size();
+    }
+
+    private static Direction direction(char move) {
+        return switch (move) {
+            case '^' -> Direction.UP;
+            case 'v' -> Direction.DOWN;
+            case '<' -> Direction.LEFT;
+            case '>' -> Direction.RIGHT;
+            default -> throw new IllegalStateException("Unexpected value: " + move);
+        };
     }
 }
 

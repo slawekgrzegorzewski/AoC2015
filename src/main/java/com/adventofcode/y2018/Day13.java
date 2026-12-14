@@ -1,5 +1,7 @@
 package com.adventofcode.y2018;
 
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Direction;
 import com.adventofcode.y2018.input.Input;
 import org.jspecify.annotations.NonNull;
 
@@ -37,14 +39,14 @@ public class Day13 {
                                 HashMap::new));
         while (cartsByPosition.size() > 1) {
             List<Cart> cartsInMoveOrder = new LinkedList<>(cartsByPosition.values());
-            cartsInMoveOrder.sort(Comparator.comparing(Cart::position, Coordinate.byYThenX()));
+            cartsInMoveOrder.sort(Comparator.comparing(Cart::position, Coordinate.READING_ORDER));
             while (!cartsInMoveOrder.isEmpty()) {
                 Cart cart = cartsInMoveOrder.removeFirst();
                 cartsByPosition.remove(cart.position());
                 Coordinate newCartPosition = cart.position().move(cart.direction());
                 if (cartsByPosition.containsKey(newCartPosition)) {
                     if (trackPositionOfFirstCollision)
-                        return newCartPosition.toString();
+                        return formatPosition(newCartPosition);
                     cartsByPosition.remove(newCartPosition);
                     cartsInMoveOrder.removeIf(c -> c.position().equals(newCartPosition));
                 } else {
@@ -54,12 +56,12 @@ public class Day13 {
                             new Cart(
                                     cart.id(),
                                     newCartPosition,
-                                    cart.direction().nextDirection(trackElement, cart.turns()),
+                                    nextDirection(cart.direction(), trackElement, cart.turns()),
                                     cart.turns() + (trackElement == '+' ? 1 : 0)));
                 }
             }
         }
-        return cartsByPosition.values().iterator().next().position().toString();
+        return formatPosition(cartsByPosition.values().iterator().next().position());
     }
 
     public record TrackAndCarts(Map<Coordinate, Character> track, List<Cart> carts) {
@@ -68,60 +70,23 @@ public class Day13 {
     public record Cart(int id, Coordinate position, Direction direction, int turns) {
     }
 
-    public record Coordinate(int x, int y) {
-        public static Comparator<Coordinate> byYThenX() {
-            return Comparator.comparingInt(Coordinate::y).thenComparingInt(Coordinate::x);
-        }
-
-        public Coordinate move(Direction direction) {
-            return switch (direction) {
-                case UP -> new Coordinate(x, y - 1);
-                case DOWN -> new Coordinate(x, y + 1);
-                case LEFT -> new Coordinate(x - 1, y);
-                case RIGHT -> new Coordinate(x + 1, y);
-            };
-        }
-
-        @Override
-        public @NonNull String toString() {
-            return x + "," + y;
-        }
+    private static String formatPosition(Coordinate position) {
+        return position.x() + "," + position.y();
     }
 
-    public enum Direction {
-        UP, LEFT, DOWN, RIGHT;
-
-        Direction left() {
-            return values()[(ordinal() + 1) & 3];
-        }
-
-        Direction right() {
-            return values()[(ordinal() + 3) & 3];
-        }
-
-        boolean isHorizontal() {
-            return this == LEFT || this == RIGHT;
-        }
-
-        private Direction turn(int turnOrder) {
-            return switch (turnOrder) {
-                case 0 -> this.left();
-                case 1 -> this;
-                case 2 -> this.right();
-                default -> throw new IllegalStateException("Unexpected value: " + turnOrder);
+    private static Direction nextDirection(Direction direction, char trackElement, int turnsCount) {
+        boolean horizontal = direction == Direction.LEFT || direction == Direction.RIGHT;
+        return switch (trackElement) {
+            case '/' -> horizontal ? direction.turnLeft() : direction.turnRight();
+            case '\\' -> horizontal ? direction.turnRight() : direction.turnLeft();
+            case '|', '-' -> direction;
+            case '+' -> switch ((turnsCount + 1) % 3) {
+                case 0 -> direction.turnLeft();
+                case 1 -> direction;
+                case 2 -> direction.turnRight();
+                default -> throw new IllegalStateException("Unexpected turn count: " + turnsCount);
             };
-        }
-
-        public Direction nextDirection(char trackElement, int turnsCount) {
-            final int turnOrder = (turnsCount + 1) % 3;
-            return switch (trackElement) {
-                case '/' -> isHorizontal() ? left() : right();
-                case '\\' -> isHorizontal() ? right() : left();
-                case '|', '-' -> this;
-                case '+' -> turn(turnOrder);
-                default -> throw new IllegalStateException("Unexpected value: " + trackElement);
-            };
-        }
-
+            default -> throw new IllegalStateException("Unexpected value: " + trackElement);
+        };
     }
 }

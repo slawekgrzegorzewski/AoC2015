@@ -1,5 +1,6 @@
 package com.adventofcode.y2018;
 
+import com.adventofcode.utils.plane.Coordinate;
 import com.adventofcode.y2018.input.Input;
 
 import java.io.IOException;
@@ -45,9 +46,6 @@ public class Day3 {
         return claims.getFirst().id();
     }
 
-    public record Coordinate(int x, int y) {
-    }
-
     public record Claim(int id, Coordinate topLeftCorner, int width, int height) {
         private static final Pattern PATTERN = Pattern.compile("#(\\d+) @ (\\d+),(\\d+): (\\d+)x(\\d+)");
 
@@ -63,14 +61,14 @@ public class Day3 {
         }
 
         public Coordinate bottomRightCorner() {
-            return new Coordinate(topLeftCorner.x + width, topLeftCorner.y + height);
+            return new Coordinate(topLeftCorner.x() + width, topLeftCorner.y() + height);
         }
 
         public Optional<Intersection> findIntersection(Claim other) {
-            int fromX = Math.max(topLeftCorner().x, other.topLeftCorner().x);
-            int toX = Math.min(bottomRightCorner().x, other.bottomRightCorner().x);
-            int fromY = Math.max(topLeftCorner().y, other.topLeftCorner().y);
-            int toY = Math.min(bottomRightCorner().y, other.bottomRightCorner().y);
+            int fromX = Math.max(topLeftCorner().x(), other.topLeftCorner().x());
+            int toX = Math.min(bottomRightCorner().x(), other.bottomRightCorner().x());
+            int fromY = Math.max(topLeftCorner().y(), other.topLeftCorner().y());
+            int toY = Math.min(bottomRightCorner().y(), other.bottomRightCorner().y());
             return toX > fromX && toY > fromY ? Optional.of(new Intersection(fromX, toX, fromY, toY)) : Optional.empty();
         }
     }

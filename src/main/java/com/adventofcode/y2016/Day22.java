@@ -1,13 +1,13 @@
 package com.adventofcode.y2016;
 
+import com.adventofcode.utils.GraphSearch;
+import com.adventofcode.utils.plane.Coordinate;
 import com.adventofcode.y2016.input.Input;
 
 import java.io.IOException;
 import java.util.*;
-import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public class Day22 {
     private final List<Node> nodes;
@@ -81,44 +81,12 @@ public class Day22 {
     }
 
     private int findShortestPath(Node[][] grid, Node from, Node to) {
-        Set<Node> visited = new HashSet<>();
-        int[][] distances = new int[grid.length][grid[0].length];
-        Arrays.stream(distances).forEach(row -> Arrays.fill(row, Integer.MAX_VALUE));
-        distances[from.y()][from.x()] = 0;
-        Set<Node> queue = new HashSet<>();
-        queue.add(from);
-        while (!queue.isEmpty()) {
-            Node node = queue.stream().min(Comparator.comparing(n -> distance(distances, n))).orElseThrow();
-            queue.remove(node);
-            List<Node> neighbors = getNeighbors(grid, node, visited);
-            for (Node neighbor : neighbors) {
-                if (distance(distances, neighbor) > distance(distances, node) + 1) {
-                    setDistance(distances, neighbor, distance(distances, node) + 1);
-                    queue.add(neighbor);
-                }
-            }
-        }
-        return distance(distances, to);
-    }
-
-    int distance(int[][] distances, Node node) {
-        return distances[node.y()][node.x()];
-    }
-
-    void setDistance(int[][] distances, Node node, int distance) {
-        distances[node.y()][node.x()] = distance;
-    }
-
-    private static List<Node> getNeighbors(Node[][] grid, Node from, Set<Node> visited) {
-        return Stream.of(from.x() > 0 ? grid[from.y()][from.x() - 1] : null,
-                        from.x() < grid[from.y()].length - 1 ? grid[from.y()][from.x() + 1] : null,
-                        from.y() > 0 ? grid[from.y() - 1][from.x()] : null,
-                        from.y() < grid.length - 1 ? grid[from.y() + 1][from.x()] : null
-                )
-                .filter(Objects::nonNull)
-                .filter(Predicate.not(visited::contains))
-                .filter(node -> canMove(from, node))
-                .toList();
+        return GraphSearch.bfs(from, to::equals, node -> new Coordinate(node.x(), node.y()).surroundings()
+                        .flatMap(position -> position.getValue(grid).stream())
+                        .filter(neighbor -> canMove(node, neighbor))
+                        .toList())
+                .map(result -> Math.toIntExact(result.cost()))
+                .orElse(Integer.MAX_VALUE);
     }
 
     private static boolean canMove(Node to, Node from) {

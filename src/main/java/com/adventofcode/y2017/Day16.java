@@ -1,10 +1,12 @@
 package com.adventofcode.y2017;
 
+import com.adventofcode.utils.Utils.LoopFinder;
 import com.adventofcode.y2017.input.Input;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static java.util.Collections.swap;
 
@@ -53,18 +55,17 @@ public class Day16 {
     }
 
     public Cycle findCycle() {
-        int position = 0;
-        List<String> positions = new ArrayList<>();
-        while (true) {
-            position = performDance(position);
-            String string = getString(position);
-            if (!positions.contains(string)) {
-                positions.add(string);
-            } else {
-                int cycleBeginIndex = positions.indexOf(string);
-                return new Cycle(cycleBeginIndex, positions.subList(cycleBeginIndex, positions.size()));
+        var loop = new LoopFinder<>(new Supplier<String>() {
+            private int position;
+
+            @Override
+            public String get() {
+                position = performDance(position);
+                return getString(position);
             }
-        }
+        }, state -> state, 1).findLoop().orElseThrow();
+        int start = loop.loopStart();
+        return new Cycle(start, loop.analyzedList().subList(start, start + loop.loopSize()));
     }
 
     public record Cycle(int cycleBeginIndex, List<String> cycle) {

@@ -1,5 +1,6 @@
 package com.adventofcode.y2017;
 
+import com.adventofcode.utils.Utils.LoopFinder;
 import com.adventofcode.y2017.input.Input;
 
 import java.io.IOException;
@@ -23,12 +24,12 @@ public class Day6 {
 
     private int[] checkForCycle() {
         List<Integer> workingCopy = new ArrayList<>(banks);
-        LinkedHashSet<List<Integer>> seen = new LinkedHashSet<>();
-        while (!seen.contains(workingCopy)) {
-            seen.add(new ArrayList<>(workingCopy));
+        var loop = new LoopFinder<>(() -> {
+            List<Integer> state = List.copyOf(workingCopy);
             redistribute(workingCopy);
-        }
-        return new int[]{seen.size(), seen.size() - getIndexOfPreviousOccurrence(seen, workingCopy)};
+            return state;
+        }, state -> state, 1).findLoop().orElseThrow();
+        return new int[]{loop.loopStart() + loop.loopSize(), loop.loopSize()};
     }
 
     private void redistribute(List<Integer> banks) {
@@ -39,16 +40,5 @@ public class Day6 {
             int index = (++originIndex) % banks.size();
             banks.set(index, banks.get(index) + 1);
         }
-    }
-
-    private static int getIndexOfPreviousOccurrence(LinkedHashSet<List<Integer>> seen, List<Integer> workingCopy) {
-        int index = 0;
-        for (List<Integer> element : seen) {
-            if (element.equals(workingCopy)) {
-                return index;
-            }
-            index++;
-        }
-        throw new IllegalStateException("No previous occurrence found");
     }
 }

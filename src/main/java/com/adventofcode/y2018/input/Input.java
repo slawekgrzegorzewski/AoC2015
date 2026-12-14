@@ -1,6 +1,10 @@
 package com.adventofcode.y2018.input;
 
+import com.adventofcode.utils.plane.CharGrid;
 import com.adventofcode.utils.Utils;
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Direction;
+import com.adventofcode.utils.plane.Vector;
 import com.adventofcode.y2018.*;
 import com.google.common.base.Splitter;
 import org.jspecify.annotations.NonNull;
@@ -57,10 +61,13 @@ public class Input {
         return firstParticle;
     }
 
-    public static List<Day6.Coordinate> day6() throws IOException {
+    public static List<Coordinate> day6() throws IOException {
         return getInputFromFile("/y2018/day6")
                 .stream()
-                .map(Day6.Coordinate::parse)
+                .map(line -> {
+                    String[] parts = line.split(", ");
+                    return new Coordinate(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+                })
                 .toList();
     }
 
@@ -93,14 +100,14 @@ public class Input {
         return Day9.GameInfo.parse(getInputFromFile("/y2018/day9").getFirst());
     }
 
-    public static Map<Day10.Position, Day10.Velocity> day10() throws IOException {
+    public static Map<Coordinate, Vector> day10() throws IOException {
         return getInputFromFile("/y2018/day10")
                 .stream()
                 .map(line -> line.replace("position=<", "").replace("velocity=<", "").replace(">", "").replace(",", ""))
                 .map(line -> Splitter.on(" ").trimResults().omitEmptyStrings().splitToList(line))
                 .collect(Collectors.toMap(
-                        split -> new Day10.Position(Integer.parseInt(split.getFirst()), Integer.parseInt(split.get(1))),
-                        split -> new Day10.Velocity(Integer.parseInt(split.get(2)), Integer.parseInt(split.getLast())),
+                        split -> new Coordinate(Integer.parseInt(split.getFirst()), Integer.parseInt(split.get(1))),
+                        split -> new Vector(Integer.parseInt(split.get(2)), Integer.parseInt(split.getLast())),
                         (v, v1) -> {
                             if (v.equals(v1))
                                 return v;
@@ -134,21 +141,21 @@ public class Input {
 
     public static Day13.TrackAndCarts day13() throws IOException {
         List<Day13.Cart> carts = new ArrayList<>();
-        Map<Day13.Coordinate, Character> track = new HashMap<>();
+        Map<Coordinate, Character> track = new HashMap<>();
         List<String> input = getInputFromFile("/y2018/day13");
         int cartId = 0;
         for (int y = 0; y < input.size(); y++) {
             char[] row = input.get(y).toCharArray();
             for (int x = 0; x < row.length; x++) {
-                final Day13.Coordinate coordinate = new Day13.Coordinate(x, y);
+                final Coordinate coordinate = new Coordinate(x, y);
                 switch (row[x]) {
                     case '<', '>' -> {
                         track.put(coordinate, '-');
-                        carts.add(new Day13.Cart(cartId++, coordinate, row[x] == '<' ? Day13.Direction.LEFT : Day13.Direction.RIGHT, -1));
+                        carts.add(new Day13.Cart(cartId++, coordinate, row[x] == '<' ? Direction.LEFT : Direction.RIGHT, -1));
                     }
                     case 'v', '^' -> {
                         track.put(coordinate, '|');
-                        carts.add(new Day13.Cart(cartId++, coordinate, row[x] == 'v' ? Day13.Direction.DOWN : Day13.Direction.UP, -1));
+                        carts.add(new Day13.Cart(cartId++, coordinate, row[x] == 'v' ? Direction.DOWN : Direction.UP, -1));
                     }
                     case '-', '|', '/', '\\', '+' -> track.put(coordinate, row[x]);
                 }
@@ -195,19 +202,16 @@ public class Input {
         return new Day16.ManualData(commandSamples, program);
     }
 
-    public static HashSet<Day17.Coordinate> day17() throws IOException {
+    public static HashSet<Coordinate> day17() throws IOException {
         return getInputFromFile("/y2018/day17")
                 .stream()
-                .map(Day17.Coordinate::parse)
+                .map(Day17::parseClayVein)
                 .flatMap(HashSet::stream)
                 .collect(Collectors.toCollection(HashSet::new));
     }
 
     public static char[][] day18() throws IOException {
-        return getInputFromFile("/y2018/day18")
-                .stream()
-                .map(String::toCharArray)
-                .toArray(char[][]::new);
+        return CharGrid.parseLines(getInputFromFile("/y2018/day18"));
     }
 
     public static Day19.ProgramAndState day19() throws IOException {

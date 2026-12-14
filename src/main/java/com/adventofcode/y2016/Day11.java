@@ -1,5 +1,6 @@
 package com.adventofcode.y2016;
 
+import com.adventofcode.utils.GraphSearch;
 import com.adventofcode.y2016.input.Input;
 
 import java.io.IOException;
@@ -38,40 +39,20 @@ public class Day11 {
         return work(arrangement);
     }
 
-    private int work(Arrangement arrangement) {
-        Set<Arrangement> allArrangements = new HashSet<>();
-        Set<Arrangement> arrangementsCreatedInStep = new HashSet<>();
-        Set<Arrangement> workingArrangements = new HashSet<>();
-
-        allArrangements.add(arrangement);
-        workingArrangements.add(arrangement);
-
-        int cost = 0;
-        while (!workingArrangements.isEmpty()) {
-            for (Arrangement workingArrangement : workingArrangements) {
-                if (workingArrangement.allElementsAtLastFloor()) {
-                    return cost;
-                }
-                Set<Arrangement> nextArrangements = getNextArrangements(allArrangements, workingArrangement);
-                arrangementsCreatedInStep.addAll(nextArrangements);
-            }
-            workingArrangements.clear();
-            workingArrangements.addAll(arrangementsCreatedInStep);
-            arrangementsCreatedInStep.clear();
-            cost++;
-        }
-        throw new RuntimeException("No solution found");
+    private long work(Arrangement arrangement) {
+        return GraphSearch.bfs(arrangement, Arrangement::allElementsAtLastFloor, this::getNextArrangements)
+                .orElseThrow().cost();
     }
 
-    private Set<Arrangement> getNextArrangements(Set<Arrangement> allArrangements, Arrangement arrangement) {
-        Set<Arrangement> newArrangements = new HashSet<>();
+    private List<Arrangement> getNextArrangements(Arrangement arrangement) {
+        List<Arrangement> newArrangements = new ArrayList<>();
         int floorPlan = arrangement.elevatorFloorElements();
         for (int cargo = floorPlan; cargo != 0; cargo = clearLowestSetBit(cargo)) {
             int singleElementCargo = lowestSetBitMask(cargo);
-            addNewArrangementIfValid(allArrangements, arrangement, newArrangements, singleElementCargo);
+            addNewArrangementIfValid(arrangement, newArrangements, singleElementCargo);
             for (int remaining = clearLowestSetBit(cargo); remaining != 0; remaining = clearLowestSetBit(remaining)) {
                 int pairCargo = singleElementCargo | lowestSetBitMask(remaining);
-                addNewArrangementIfValid(allArrangements, arrangement, newArrangements, pairCargo);
+                addNewArrangementIfValid(arrangement, newArrangements, pairCargo);
             }
         }
         return newArrangements;
@@ -85,19 +66,17 @@ public class Day11 {
         return number & number - 1;
     }
 
-    private static void addNewArrangementIfValid(Set<Arrangement> allArrangements, Arrangement arrangement, Set<Arrangement> newArrangements, int cargo) {
+    private static void addNewArrangementIfValid(Arrangement arrangement, List<Arrangement> newArrangements, int cargo) {
         if (arrangement.canMoveDown()) {
             Arrangement movedDown = arrangement.moveDown(cargo);
-            if (movedDown.allElementsIntact() && !allArrangements.contains(movedDown)) {
+            if (movedDown.allElementsIntact()) {
                 newArrangements.add(movedDown);
-                allArrangements.add(movedDown);
             }
         }
         if (arrangement.canMoveUp()) {
             Arrangement movedUp = arrangement.moveUp(cargo);
-            if (movedUp.allElementsIntact() && !allArrangements.contains(movedUp)) {
+            if (movedUp.allElementsIntact()) {
                 newArrangements.add(movedUp);
-                allArrangements.add(movedUp);
             }
         }
     }

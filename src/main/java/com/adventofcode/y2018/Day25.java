@@ -1,9 +1,9 @@
 package com.adventofcode.y2018;
 
+import com.adventofcode.utils.GraphSearch;
 import com.adventofcode.y2018.input.Input;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 public class Day25 {
@@ -15,23 +15,10 @@ public class Day25 {
     }
 
     long part1() {
-        List<List<Point>> constellations = new ArrayList<>();
-        ArrayList<Point> points = new ArrayList<>(this.points);
-        while (!points.isEmpty()) {
-            List<Point> constellation = new ArrayList<>();
-            constellations.add(constellation);
-            Point point = points.removeFirst();
-            constellation.add(point);
-            List<Point> pointsInConstellation;
-            do {
-                pointsInConstellation = points.stream()
-                        .filter(p -> constellation.stream().anyMatch(c -> c.manhattanDistance(p) <= 3))
-                        .toList();
-                constellation.addAll(pointsInConstellation);
-                points.removeAll(pointsInConstellation);
-            } while (!pointsInConstellation.isEmpty());
-        }
-        return constellations.size();
+        return GraphSearch.connectedComponents(points, point -> points.stream()
+                        .filter(other -> point.manhattanDistance(other) <= 3)
+                        .toList())
+                .size();
     }
 
     long part2() {

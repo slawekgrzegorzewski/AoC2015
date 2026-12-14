@@ -1,5 +1,6 @@
 package com.adventofcode.y2015.input;
 
+import com.adventofcode.utils.plane.CharGrid;
 import com.adventofcode.y2015.Box;
 import com.google.common.base.Splitter;
 
@@ -174,10 +175,7 @@ public class Input {
     }
 
     public static char[][] day18() throws IOException {
-        return getInputFromFile("/y2015/day18")
-                .stream()
-                .map(String::toCharArray)
-                .toArray(char[][]::new);
+        return CharGrid.parseLines(getInputFromFile("/y2015/day18"));
     }
 
     public static FusionPlantInput day19() throws IOException {

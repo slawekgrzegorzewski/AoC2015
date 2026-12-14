@@ -1,11 +1,11 @@
 package com.adventofcode.y2026;
 
+import com.adventofcode.utils.IntegerRange;
 import com.adventofcode.y2026.input.Input;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -31,30 +31,31 @@ public class Day11 {
     }
 
     long part2() {
-        return reversedIntervals(input, new Range(2026, 2026))
+        return reversedIntervals(input, new IntegerRange<>(2026L, 2026L))
                 .stream()
-                .mapToLong(Range::size).sum();
+                .mapToLong(Day11::finiteSize)
+                .sum();
     }
 
-    private List<Range> reversedIntervals(List<String> input, Range initialRange) {
-        List<Range> intervals = new ArrayList<>();
+    private List<IntegerRange<Long>> reversedIntervals(List<String> input, IntegerRange<Long> initialRange) {
+        List<IntegerRange<Long>> intervals = new ArrayList<>();
         intervals.add(initialRange);
         for (int i = input.size() - 1; i >= 0; i--) {
             Command command = new Command(input.get(i));
             if (!command.conditionPresent) {
                 intervals.replaceAll(range -> reverseOperation(command, range));
             } else {
-                Range valuesFailingCondition = new Range(
+                IntegerRange<Long> valuesFailingCondition = new IntegerRange<>(
                         command.conditionGreaterThan ? Long.MIN_VALUE : command.conditionValue,
                         command.conditionGreaterThan ? command.conditionValue : Long.MAX_VALUE
                 );
-                Range valuesMeetingCondition = new Range(
+                IntegerRange<Long> valuesMeetingCondition = new IntegerRange<>(
                         command.conditionGreaterThan ? command.conditionValue + 1 : Long.MIN_VALUE,
                         command.conditionGreaterThan ? Long.MAX_VALUE : command.conditionValue - 1
                 );
-                List<Range> newIntervals = new ArrayList<>();
-                for (Range current : intervals) {
-                    Range reversedRange = reverseOperation(command, current);
+                List<IntegerRange<Long>> newIntervals = new ArrayList<>();
+                for (IntegerRange<Long> current : intervals) {
+                    IntegerRange<Long> reversedRange = reverseOperation(command, current);
                     current.intersection(valuesFailingCondition).ifPresent(newRange -> mergeWithList(newIntervals, newRange));
                     reversedRange.intersection(valuesMeetingCondition).ifPresent(newRange -> mergeWithList(newIntervals, newRange));
                 }
@@ -64,53 +65,31 @@ public class Day11 {
         return intervals;
     }
 
-    private void mergeWithList(List<Range> ranges, Range newRange) {
+    private void mergeWithList(List<IntegerRange<Long>> ranges, IntegerRange<Long> newRange) {
         if (ranges.isEmpty()) ranges.add(newRange);
         else {
-            Range last = ranges.getLast();
-            if (last.canMerge(newRange)) {
-                ranges.removeLast();
-                ranges.add(last.merge(newRange));
+            IntegerRange<Long> last = ranges.getLast();
+            if (last.overlaps(newRange) || last.isAdjacentTo(newRange)) {
+                ranges.set(ranges.size() - 1, last.merge(newRange));
             } else {
                 ranges.add(newRange);
             }
         }
     }
 
-    private static Range reverseOperation(Command command, Range range) {
-        long from = range.from == Long.MIN_VALUE ? Long.MIN_VALUE : (command.revertsEnds ? -1 : 1) * (range.from() - command.commandValue);
-        long to = range.to == Long.MAX_VALUE ? Long.MAX_VALUE : (command.revertsEnds ? -1 : 1) * (range.to() - command.commandValue);
-        return new Range(
+    private static IntegerRange<Long> reverseOperation(Command command, IntegerRange<Long> range) {
+        long from = range.from() == Long.MIN_VALUE ? Long.MIN_VALUE : (command.revertsEnds ? -1 : 1) * (range.from() - command.commandValue);
+        long to = range.to() == Long.MAX_VALUE ? Long.MAX_VALUE : (command.revertsEnds ? -1 : 1) * (range.to() - command.commandValue);
+        return new IntegerRange<>(
                 command.revertsEnds ? (to == Long.MAX_VALUE ? Long.MIN_VALUE : to) : from,
                 command.revertsEnds ? (from == Long.MIN_VALUE ? Long.MAX_VALUE : from) : to);
     }
 
-    public record Range(long from, long to) {
-        public Optional<Range> intersection(Range other) {
-            long overlapFrom = Math.max(from, other.from);
-            long overlapTo = Math.min(to, other.to);
-            if (overlapFrom > overlapTo) {
-                return Optional.empty();
-            }
-            return Optional.of(new Range(overlapFrom, overlapTo));
+    private static long finiteSize(IntegerRange<Long> range) {
+        if (range.from() == Long.MIN_VALUE || range.to() == Long.MAX_VALUE) {
+            throw new IllegalStateException("Cannot count values in an unbounded interval");
         }
-
-        public boolean canMerge(Range other) {
-            return intersection(other).isPresent()
-                    || (to < other.from && to + 1 == other.from)
-                    || (other.to < from && other.to + 1 == from);
-        }
-
-        public Range merge(Range other) {
-            return new Range(Math.min(from, other.from), Math.max(to, other.to));
-        }
-
-        public long size() {
-            if (from == Long.MIN_VALUE || to == Long.MAX_VALUE) {
-                throw new RuntimeException();
-            }
-            return to - from + 1;
-        }
+        return range.size().longValueExact();
     }
 
     public record Command(boolean revertsEnds, long commandValue, boolean conditionPresent,

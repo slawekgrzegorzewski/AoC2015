@@ -1,6 +1,8 @@
 package com.adventofcode.y2019.input;
 
-import com.adventofcode.y2019.Day10;
+import com.adventofcode.utils.IntegerRange;
+import com.adventofcode.utils.plane.CharGrid;
+import com.adventofcode.utils.plane.Coordinate;
 import com.adventofcode.y2019.Day14;
 import org.jspecify.annotations.NonNull;
 
@@ -32,12 +34,9 @@ public class Input {
                 .collect(Collectors.toList());
     }
 
-    public static int[] day4() throws IOException {
-        return Arrays.stream(getInputFromFile("/y2019/day4")
-                        .getFirst()
-                        .split("-"))
-                .mapToInt(Integer::parseInt)
-                .toArray();
+    public static IntegerRange<Integer> day4() throws IOException {
+        String[] limits = getInputFromFile("/y2019/day4").getFirst().split("-");
+        return new IntegerRange<>(Integer.parseInt(limits[0]), Integer.parseInt(limits[1]));
     }
 
     public static List<Long> day5() throws IOException {
@@ -67,19 +66,9 @@ public class Input {
         return parseProgram("/y2019/day9");
     }
 
-    public static Set<Day10.Coordinate> day10() throws IOException {
-        Set<Day10.Coordinate> asteroids = new HashSet<>();
-        List<String> inputFromFile = getInputFromFile("/y2019/day10");
-        for (int j = 0; j < inputFromFile.size(); j++) {
-            String line = inputFromFile.get(j);
-            char[] lineChars = line.toCharArray();
-            for (int i = 0; i < lineChars.length; i++) {
-                if (lineChars[i] == '#') {
-                    asteroids.add(new Day10.Coordinate(i, j));
-                }
-            }
-        }
-        return asteroids;
+    public static Set<Coordinate> day10() throws IOException {
+        char[][] map = CharGrid.parseLines(getInputFromFile("/y2019/day10"));
+        return new HashSet<>(new CharGrid(map).findAll('#'));
     }
 
     public static List<Long> day11() throws IOException {

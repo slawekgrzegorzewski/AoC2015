@@ -1,5 +1,7 @@
 package com.adventofcode.y2018;
 
+import com.adventofcode.utils.plane.Bounds2D;
+import com.adventofcode.utils.plane.Coordinate;
 import com.adventofcode.y2018.input.Input;
 
 import java.io.IOException;
@@ -7,46 +9,43 @@ import java.util.*;
 
 public class Day6 {
     private final List<Coordinate> coordinates;
+    private final Bounds2D bounds;
 
 
     public Day6() throws IOException {
         this.coordinates = Input.day6();
+        this.bounds = Bounds2D.enclosing(coordinates);
     }
 
     long part1() {
-        LongSummaryStatistics xStats = coordinates.stream()
-                .mapToLong(Coordinate::x)
-                .summaryStatistics();
-        LongSummaryStatistics yStats = coordinates.stream()
-                .mapToLong(Coordinate::y)
-                .summaryStatistics();
         Map<Coordinate, List<Coordinate>> coordinatesWithBelongings = new HashMap<>();
-        for (int x = Math.toIntExact(xStats.getMin()); x < xStats.getMax(); x++) {
-            for (int y = Math.toIntExact(yStats.getMin()); y < yStats.getMax(); y++) {
+        for (int x = bounds.minX(); x < bounds.maxX(); x++) {
+            for (int y = bounds.minY(); y < bounds.maxY(); y++) {
                 Coordinate coordinate = new Coordinate(x, y);
                 if (coordinates.contains(coordinate)) continue;
                 findClosestCoordinate(coordinate, coordinates)
                         .ifPresent(c -> coordinatesWithBelongings.computeIfAbsent(c, _ -> new ArrayList<>()).add(coordinate));
             }
         }
-        int depth = coordinatesWithBelongings.entrySet()
+        long depth = coordinatesWithBelongings.entrySet()
                 .stream()
-                .mapToInt(e -> e.getValue().stream().mapToInt(c -> c.manhatanDistance(e.getKey())).max().orElseThrow())
+                .mapToLong(e -> e.getValue().stream().mapToLong(c -> c.manhattanDistance(e.getKey())).max().orElseThrow())
                 .max()
                 .orElseThrow() + 1;
-        for (int x = Math.toIntExact(xStats.getMin()) - depth; x <= xStats.getMax() + depth; x++) {
-            Coordinate coordinate = new Coordinate(x, Math.toIntExact(yStats.getMin() - depth));
+        Bounds2D outer = bounds.expand(depth);
+        for (int x = outer.minX(); x <= outer.maxX(); x++) {
+            Coordinate coordinate = new Coordinate(x, outer.minY());
             findClosestCoordinate(coordinate, coordinates)
                     .ifPresent(coordinatesWithBelongings::remove);
-            coordinate = new Coordinate(x, Math.toIntExact(yStats.getMax() + depth));
+            coordinate = new Coordinate(x, outer.maxY());
             findClosestCoordinate(coordinate, coordinates)
                     .ifPresent(coordinatesWithBelongings::remove);
         }
-        for (int y = Math.toIntExact(yStats.getMin()) - depth; y <= yStats.getMax() + depth; y++) {
-            Coordinate coordinate = new Coordinate(Math.toIntExact(xStats.getMin() - depth), y);
+        for (int y = outer.minY(); y <= outer.maxY(); y++) {
+            Coordinate coordinate = new Coordinate(outer.minX(), y);
             findClosestCoordinate(coordinate, coordinates)
                     .ifPresent(coordinatesWithBelongings::remove);
-            coordinate = new Coordinate(Math.toIntExact(xStats.getMax() + depth), y);
+            coordinate = new Coordinate(outer.maxX(), y);
             findClosestCoordinate(coordinate, coordinates)
                     .ifPresent(coordinatesWithBelongings::remove);
         }
@@ -58,11 +57,11 @@ public class Day6 {
     }
 
     private Optional<Coordinate> findClosestCoordinate(Coordinate coordinate, List<Coordinate> coordinates) {
-        int minDistance = Integer.MAX_VALUE;
+        long minDistance = Long.MAX_VALUE;
         int minDistanceOccurences = 0;
         Coordinate minDistanceCoordinate = null;
         for (Coordinate c : coordinates) {
-            int distance = c.manhatanDistance(coordinate);
+            long distance = c.manhattanDistance(coordinate);
             if (distance < minDistance) {
                 minDistance = distance;
                 minDistanceOccurences = 1;
@@ -80,41 +79,24 @@ public class Day6 {
         }
     }
 
-    private int sumOfAllDistances(Coordinate coordinate, List<Coordinate> coordinates) {
-        int sum = 0;
+    private long sumOfAllDistances(Coordinate coordinate, List<Coordinate> coordinates) {
+        long sum = 0;
         for (Coordinate c : coordinates) {
-            sum += c.manhatanDistance(coordinate);
+            sum += c.manhattanDistance(coordinate);
         }
         return sum;
     }
 
     long part2() {
-        LongSummaryStatistics xStats = coordinates.stream()
-                .mapToLong(Coordinate::x)
-                .summaryStatistics();
-        LongSummaryStatistics yStats = coordinates.stream()
-                .mapToLong(Coordinate::y)
-                .summaryStatistics();
         int requiredDistances = 10_000;
-        int range = requiredDistances / coordinates.size();
-        Map<Coordinate, Integer> sumOfAllDistances = new HashMap<>();
-        for (int i = Math.toIntExact(xStats.getMin() - range); i < xStats.getMax() + range; i++) {
-            for (int j = Math.toIntExact(yStats.getMin() - range); j < yStats.getMax() + range; j++) {
+        Bounds2D searchArea = bounds.expand(requiredDistances / coordinates.size());
+        Map<Coordinate, Long> sumOfAllDistances = new HashMap<>();
+        for (int i = searchArea.minX(); i < searchArea.maxX(); i++) {
+            for (int j = searchArea.minY(); j < searchArea.maxY(); j++) {
                 Coordinate coordinate = new Coordinate(i, j);
                 sumOfAllDistances.put(coordinate, sumOfAllDistances(coordinate, coordinates));
             }
         }
         return sumOfAllDistances.values().stream().filter(d -> d < requiredDistances).count();
-    }
-
-    public record Coordinate(int x, int y) {
-        public static Coordinate parse(String value) {
-            String[] parts = value.split(", ");
-            return new Coordinate(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
-        }
-
-        public int manhatanDistance(Coordinate coordinate) {
-            return Math.abs(x() - coordinate.x()) + Math.abs(y() - coordinate.y());
-        }
     }
 }

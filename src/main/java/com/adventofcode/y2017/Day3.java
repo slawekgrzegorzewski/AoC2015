@@ -1,5 +1,6 @@
 package com.adventofcode.y2017;
 
+import com.adventofcode.utils.plane.Coordinate;
 import com.adventofcode.y2017.input.Input;
 
 import java.io.IOException;
@@ -10,10 +11,10 @@ import java.util.function.Function;
 public class Day3 {
     private final int squareToRead;
     private final static List<BiFunction<Integer, Coordinate, Boolean>> PREDICATES = List.of(
-            (Integer l, Coordinate coordinate) -> coordinate.y > -l,
-            (Integer l, Coordinate coordinate) -> coordinate.x > -l,
-            (Integer l, Coordinate coordinate) -> coordinate.y < l,
-            (Integer l, Coordinate coordinate) -> coordinate.x < l
+            (Integer l, Coordinate coordinate) -> coordinate.y() > -l,
+            (Integer l, Coordinate coordinate) -> coordinate.x() > -l,
+            (Integer l, Coordinate coordinate) -> coordinate.y() < l,
+            (Integer l, Coordinate coordinate) -> coordinate.x() < l
     );
     private final static List<Function<Coordinate, Coordinate>> MOVERS = List.of(
             Coordinate::up,
@@ -27,14 +28,14 @@ public class Day3 {
     }
 
     long part1() {
-        return findCoordinates(squareToRead).manhattanDistance();
+        return findCoordinates(squareToRead).manhattanDistance(Coordinate.zero());
     }
 
     long part2() {
         int layer = 5;
         int[][] memory = new int[layer * 2 + 1][layer * 2 + 1];
-        Coordinate currentCoordinate = new Coordinate(0, 0);
-        setCell(memory, currentCoordinate.translateIntoArray(layer), 1);
+        Coordinate currentCoordinate = Coordinate.zero();
+        setCell(memory, translateIntoArray(currentCoordinate, layer), 1);
         int layerToFill = 1;
         while (true) {
             currentCoordinate = currentCoordinate.right();
@@ -58,22 +59,17 @@ public class Day3 {
     }
 
     private int fillValue(int[][] memory, Coordinate currentCoordinate, int layer) {
-        return setCell(memory, currentCoordinate.translateIntoArray(layer), sumAdjacent(memory, currentCoordinate.translateIntoArray(layer)));
+        return setCell(memory, translateIntoArray(currentCoordinate, layer), sumAdjacent(memory, translateIntoArray(currentCoordinate, layer)));
     }
 
     private int sumAdjacent(int[][] memory, Coordinate coordinate) {
-        return memory[coordinate.y + 1][coordinate.x - 1]
-                + memory[coordinate.y + 1][coordinate.x]
-                + memory[coordinate.y + 1][coordinate.x + 1]
-                + memory[coordinate.y][coordinate.x - 1]
-                + memory[coordinate.y][coordinate.x + 1]
-                + memory[coordinate.y - 1][coordinate.x - 1]
-                + memory[coordinate.y - 1][coordinate.x]
-                + memory[coordinate.y - 1][coordinate.x + 1];
+        return coordinate.surroundings8().stream()
+                .mapToInt(neighbor -> memory[neighbor.y()][neighbor.x()])
+                .sum();
     }
 
     private int setCell(int[][] memory, Coordinate coordinate, int i) {
-        memory[coordinate.y][coordinate.x] = i;
+        memory[coordinate.y()][coordinate.x()] = i;
         return i;
     }
 
@@ -109,29 +105,7 @@ public class Day3 {
         return new Coordinate(x + diff, y);
     }
 
-    record Coordinate(int x, int y) {
-        public int manhattanDistance() {
-            return Math.abs(x) + Math.abs(y);
-        }
-
-        public Coordinate translateIntoArray(int layer) {
-            return new Coordinate(layer + x, layer - y);
-        }
-
-        public Coordinate right() {
-            return new Coordinate(x + 1, y);
-        }
-
-        public Coordinate left() {
-            return new Coordinate(x - 1, y);
-        }
-
-        public Coordinate up() {
-            return new Coordinate(x, y - 1);
-        }
-
-        public Coordinate down() {
-            return new Coordinate(x, y + 1);
-        }
+    private static Coordinate translateIntoArray(Coordinate coordinate, int layer) {
+        return new Coordinate(layer + coordinate.x(), layer - coordinate.y());
     }
 }

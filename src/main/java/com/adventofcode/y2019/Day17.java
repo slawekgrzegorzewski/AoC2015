@@ -1,5 +1,7 @@
 package com.adventofcode.y2019;
 
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Direction;
 import com.adventofcode.y2019.input.Input;
 import com.adventofcode.y2019.intcode.IntcodeComputer;
 import com.adventofcode.y2019.intcode.commands.Memory;
@@ -15,7 +17,7 @@ import java.util.stream.Stream;
 
 public class Day17 {
     private final List<Long> program;
-    private final Map<Point, Character> map;
+    private final Map<Coordinate, Character> map;
 
 
     public Day17() throws IOException {
@@ -29,10 +31,10 @@ public class Day17 {
 
     long part1() {
         return map.keySet().stream()
-                .filter(point -> Stream.of(point, point.up(), point.down(), point.left(), point.right())
+                .filter(point -> Stream.concat(Stream.of(point), point.surroundings())
                         .map(p -> map.getOrDefault(p, ' '))
                         .allMatch(c -> c == '#'))
-                .mapToInt(point -> point.x * point.y)
+                .mapToInt(point -> point.x() * point.y())
                 .sum();
     }
 
@@ -66,33 +68,33 @@ public class Day17 {
 
     private List<String> fullPathExplorationInstructions() {
         List<String> instructions = new ArrayList<>();
-        Point robotLocation = map.keySet().stream()
+        Coordinate robotLocation = map.keySet().stream()
                 .filter(point -> map.get(point) == '^')
                 .findFirst()
                 .orElseThrow();
-        Orientation robotOrientation = Orientation.UP;
+        Direction robotOrientation = Direction.UP;
         RotationAndSteps rotationAndSteps;
         while ((rotationAndSteps = findMove(robotLocation, robotOrientation).orElse(null)) != null) {
             instructions.add(rotationAndSteps.rotation);
             instructions.add(rotationAndSteps.steps);
-            robotOrientation = robotOrientation.applyRotation(rotationAndSteps.rotation);
+            robotOrientation = rotationAndSteps.rotation.equals("R") ? robotOrientation.turnRight() : robotOrientation.turnLeft();
             robotLocation = robotLocation.move(robotOrientation, Integer.parseInt(rotationAndSteps.steps));
         }
         return instructions;
     }
 
-    private Optional<RotationAndSteps> findMove(Point robotLocation, Orientation robotOrientation) {
-        Function<Point, Point> followFunction;
+    private Optional<RotationAndSteps> findMove(Coordinate robotLocation, Direction robotOrientation) {
+        Function<Coordinate, Coordinate> followFunction;
         String rotation;
-        if (robotOrientation == Orientation.UP || robotOrientation == Orientation.DOWN) {
+        if (robotOrientation == Direction.UP || robotOrientation == Direction.DOWN) {
             char onRight = map.getOrDefault(robotLocation.right(), ' ');
             char onLeft = map.getOrDefault(robotLocation.left(), ' ');
             if (onRight == '#') {
-                followFunction = Point::right;
-                rotation = robotOrientation == Orientation.UP ? "R" : "L";
+                followFunction = Coordinate::right;
+                rotation = robotOrientation == Direction.UP ? "R" : "L";
             } else if (onLeft == '#') {
-                followFunction = Point::left;
-                rotation = robotOrientation == Orientation.DOWN ? "R" : "L";
+                followFunction = Coordinate::left;
+                rotation = robotOrientation == Direction.DOWN ? "R" : "L";
             } else {
                 return Optional.empty();
             }
@@ -101,11 +103,11 @@ public class Day17 {
             char below = map.getOrDefault(robotLocation.down(), ' ');
             if (above == '#' && below == '#') throw new RuntimeException("Both valid vertical directions");
             if (above == '#') {
-                followFunction = Point::up;
-                rotation = robotOrientation == Orientation.LEFT ? "R" : "L";
+                followFunction = Coordinate::up;
+                rotation = robotOrientation == Direction.LEFT ? "R" : "L";
             } else if (below == '#') {
-                followFunction = Point::down;
-                rotation = robotOrientation == Orientation.RIGHT ? "R" : "L";
+                followFunction = Coordinate::down;
+                rotation = robotOrientation == Direction.RIGHT ? "R" : "L";
             } else {
                 return Optional.empty();
             }
@@ -166,73 +168,8 @@ public class Day17 {
     public record RotationAndSteps(String rotation, String steps) {
     }
 
-    public enum Orientation {
-        UP, DOWN, LEFT, RIGHT;
-
-        public Orientation applyRotation(String rotation) {
-            return switch (rotation) {
-                case "R" -> switch (this) {
-                    case UP -> RIGHT;
-                    case DOWN -> LEFT;
-                    case RIGHT -> DOWN;
-                    case LEFT -> UP;
-                };
-                case "L" -> switch (this) {
-                    case UP -> LEFT;
-                    case DOWN -> RIGHT;
-                    case RIGHT -> UP;
-                    case LEFT -> DOWN;
-                };
-                default -> throw new RuntimeException("Illegal rotation " + rotation + " on " + this);
-            };
-        }
-    }
-
-    public record Point(int x, int y) {
-        Point up() {
-            return up(1);
-        }
-
-        Point down() {
-            return down(1);
-        }
-
-        Point left() {
-            return left(1);
-        }
-
-        Point right() {
-            return right(1);
-        }
-
-        Point up(int steps) {
-            return new Point(x, y - steps);
-        }
-
-        Point down(int steps) {
-            return new Point(x, y + steps);
-        }
-
-        Point left(int steps) {
-            return new Point(x - steps, y);
-        }
-
-        Point right(int steps) {
-            return new Point(x + steps, y);
-        }
-
-        public Point move(Orientation orientation, int steps) {
-            return switch (orientation) {
-                case UP -> up(steps);
-                case DOWN -> down(steps);
-                case RIGHT -> right(steps);
-                case LEFT -> left(steps);
-            };
-        }
-    }
-
     public static class MapCollector {
-        private final Map<Point, Character> map = new HashMap<>();
+        private final Map<Coordinate, Character> map = new HashMap<>();
         int currentRowIndex = 0;
         int currentColumnIndex = 0;
 
@@ -241,12 +178,12 @@ public class Day17 {
                 currentRowIndex++;
                 currentColumnIndex = 0;
             } else {
-                map.put(new Point(currentColumnIndex, currentRowIndex), character);
+                map.put(new Coordinate(currentColumnIndex, currentRowIndex), character);
                 currentColumnIndex++;
             }
         }
 
-        public Map<Point, Character> map() {
+        public Map<Coordinate, Character> map() {
             return map;
         }
     }

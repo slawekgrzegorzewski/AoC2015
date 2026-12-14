@@ -1,6 +1,7 @@
 package com.adventofcode.y2018;
 
 
+import com.adventofcode.utils.plane.Coordinate;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -49,13 +50,13 @@ class Day3Test {
             for (int j = 0; j < 7; j++)
                 arguments.add(
                         Arguments.of(
-                                new Day3.Claim(i, new Day3.Coordinate(3, 3), 3, 3),
-                                new Day3.Claim(i, new Day3.Coordinate(i, j), 2, 2),
+                                new Day3.Claim(i, new Coordinate(3, 3), 3, 3),
+                                new Day3.Claim(i, new Coordinate(i, j), 2, 2),
                                 i >= 2 && i <= 5 && j >= 2 && j <= 5));
         arguments.add(
                 Arguments.of(
-                        new Day3.Claim(0, new Day3.Coordinate(3, 2), 2, 4),
-                        new Day3.Claim(0, new Day3.Coordinate(2, 3), 4, 2),
+                        new Day3.Claim(0, new Coordinate(3, 2), 2, 4),
+                        new Day3.Claim(0, new Coordinate(2, 3), 4, 2),
                         true)
         );
         return arguments.stream();

@@ -1,5 +1,6 @@
 package com.adventofcode.y2017.input;
 
+import com.adventofcode.utils.plane.CharGrid;
 import com.adventofcode.y2017.*;
 
 import java.io.IOException;
@@ -127,10 +128,7 @@ public class Input {
     }
 
     public static char[][] day19() throws IOException {
-        return getInputFromFile("/y2017/day19")
-                .stream()
-                .map(String::toCharArray)
-                .toArray(char[][]::new);
+        return CharGrid.parseLines(getInputFromFile("/y2017/day19"));
     }
 
     public static List<Day20.Particle> day20() throws IOException {
@@ -146,15 +144,12 @@ public class Input {
                 .map(line -> line.split(" => "))
                 .collect(Collectors.toMap(
                         line -> line[0],
-                        line -> Arrays.stream(line[1].split("/")).map(String::toCharArray).toArray(char[][]::new)
+                        line -> CharGrid.parseLines(Arrays.asList(line[1].split("/")))
                 ));
     }
 
     public static Day22.TaskInput day22() throws IOException {
-        char[][] array = getInputFromFile("/y2017/day22")
-                .stream()
-                .map(String::toCharArray)
-                .toArray(char[][]::new);
+        char[][] array = CharGrid.parseLines(getInputFromFile("/y2017/day22"));
         Map<Integer, Map<Integer, Character>> map = new HashMap<>();
         for (int row = 0; row < array.length; row++) {
             for (int column = 0; column < array[row].length; column++) {

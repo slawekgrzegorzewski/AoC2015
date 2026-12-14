@@ -1,5 +1,7 @@
 package com.adventofcode.y2015;
 
+import com.adventofcode.utils.GraphSearch;
+import com.adventofcode.utils.GraphSearch.NextNode;
 import com.adventofcode.y2015.input.Input;
 import org.jspecify.annotations.NonNull;
 
@@ -34,93 +36,29 @@ public class Day22 {
         return checkAllGamesVariants(true);
     }
 
-    private int checkAllGamesVariants(boolean looseOneHPOnPlayerTurn) {
-        final Set<GameStateNode> allNodes = new HashSet<>();
-        final GameStateNode winNode = new GameStateNode(null, false, 0);
-        final GameStateNode loseNode = new GameStateNode(null, false, 0);
-        final GameStateNode initialNode = new GameStateNode(
-                new GameState(
-                        bossStats,
-                        new Input.Stats(50, 0, 0),
-                        500,
-                        Map.of()),
-                true,
-                0);
-        allNodes.add(winNode);
-        allNodes.add(loseNode);
-        allNodes.add(initialNode);
-        Set<GameStateNode> nodesForNextRound = new HashSet<>();
-        nodesForNextRound.add(initialNode);
-        while (!nodesForNextRound.isEmpty()) {
-            Set<GameStateNode> workingNodes = new HashSet<>(nodesForNextRound);
-            nodesForNextRound.clear();
-            workingNodes.forEach(node -> {
-                if (node == winNode || node == loseNode) return;
-                if (node.gameState.gameOver()) {
-                    if (node.gameState.playerWon()) {
-                        if (winNode.manaCost() == 0 || node.manaCost() < winNode.manaCost())
-                            winNode.manaCost(node.manaCost());
-                    }
-                } else if (node.playerTurn) {
-                    List<Spell> possibleSpells = node.gameState.possibleSpells();
-                    if (!possibleSpells.isEmpty()) {
-                        possibleSpells.forEach(spell -> {
-                            int manaCost = spell.manaCost();
-                            GameStateNode newNode = new GameStateNode(node.gameState.performTurn(spell, looseOneHPOnPlayerTurn), false, node.manaCost() + manaCost);
-                            if (allNodes.contains(newNode)) {
-                                if (newNode.manaCost() < node.manaCost()) {
-                                    allNodes.remove(newNode);
-                                    allNodes.add(newNode);
-                                }
-                                return;
-                            }
-
-                            allNodes.add(newNode);
-                            nodesForNextRound.add(newNode);
-                        });
-                    }
-                } else {
-                    GameStateNode newNode = new GameStateNode(node.gameState.performTurn(null, looseOneHPOnPlayerTurn), true, node.manaCost());
-                    if (allNodes.contains(newNode)) return;
-                    allNodes.add(newNode);
-                    nodesForNextRound.add(newNode);
-                }
-            });
-        }
-        return winNode.manaCost();
+    private long checkAllGamesVariants(boolean loseOneHPOnPlayerTurn) {
+        GameState initialState = new GameState(bossStats, new Input.Stats(50, 0, 0), 500, Map.of());
+        return GraphSearch.dijkstra(new GameStateNode(initialState, true), node -> node.gameState().playerWon(),
+                        node -> nextStates(node, loseOneHPOnPlayerTurn))
+                .map(GraphSearch.SearchResult::cost)
+                .orElse(0L);
     }
 
-    private static final class GameStateNode {
-        private final GameState gameState;
-        private final boolean playerTurn;
-        private int manaCost;
-
-        private GameStateNode(GameState gameState, boolean playerTurn, int manaCost) {
-            this.gameState = gameState;
-            this.playerTurn = playerTurn;
-            this.manaCost = manaCost;
+    private static List<NextNode<GameStateNode>> nextStates(GameStateNode node, boolean loseOneHPOnPlayerTurn) {
+        GameState state = node.gameState();
+        if (state.gameOver()) {
+            return List.of();
         }
-
-        public int manaCost() {
-            return manaCost;
+        if (!node.playerTurn()) {
+            return List.of(new NextNode<>(new GameStateNode(state.performTurn(null, loseOneHPOnPlayerTurn), true), 0));
         }
+        return state.possibleSpells().stream()
+                .map(spell -> new NextNode<>(new GameStateNode(state.performTurn(spell, loseOneHPOnPlayerTurn), false),
+                        spell.manaCost()))
+                .toList();
+    }
 
-        public void manaCost(int manaCost) {
-            this.manaCost = manaCost;
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (o == null || getClass() != o.getClass()) return false;
-            GameStateNode that = (GameStateNode) o;
-            return Objects.equals(gameState, that.gameState);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(gameState);
-        }
-
+    private record GameStateNode(GameState gameState, boolean playerTurn) {
     }
 
     private record Effect(int turns, int armorBonus, int damage, int manaBonus) {

@@ -1,5 +1,8 @@
 package com.adventofcode.y2018;
 
+import com.adventofcode.utils.plane.Bounds2D;
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Vector;
 import com.adventofcode.y2018.input.Input;
 
 import java.io.IOException;
@@ -7,7 +10,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class Day10 {
-    private final Map<Position, Velocity> input;
+    private final Map<Coordinate, Vector> input;
 
     public Day10() throws IOException {
         this.input = Input.day10();
@@ -24,13 +27,13 @@ public class Day10 {
     }
 
     private SimulationResult simulateParticlesMovements() {
-        Map<Position, List<Velocity>> map = input.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> List.of(e.getValue())));
-        Map<Position, List<Velocity>> minimumMap = map;
-        int minimumWidth = Integer.MAX_VALUE;
+        Map<Coordinate, List<Vector>> map = input.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> List.of(e.getValue())));
+        Map<Coordinate, List<Vector>> minimumMap = map;
+        long minimumWidth = Long.MAX_VALUE;
         int seconds = 0;
         while (true) {
             map = move(map);
-            int width = stats(map).width();
+            long width = Bounds2D.enclosing(map.keySet()).width();
             seconds++;
             if (minimumWidth >= width) {
                 minimumWidth = width;
@@ -42,29 +45,22 @@ public class Day10 {
         return new SimulationResult("GFNKCGGH", minimumMap.keySet(), seconds - 1);
     }
 
-    Map<Position, List<Velocity>> move(Map<Position, List<Velocity>> map) {
-        Map<Position, List<Velocity>> newMap = new HashMap<>();
+    Map<Coordinate, List<Vector>> move(Map<Coordinate, List<Vector>> map) {
+        Map<Coordinate, List<Vector>> newMap = new HashMap<>();
         map.forEach((position, velocities) ->
                 velocities.forEach(velocity ->
                         newMap.computeIfAbsent(
-                                        new Position(position.x() + velocity.x(), position.y() + velocity.y()),
+                                        position.add(velocity),
                                         _ -> new ArrayList<>())
                                 .add(velocity)));
         return newMap;
     }
 
-    private Dimensions stats(Map<Position, List<Velocity>> input) {
-        IntSummaryStatistics xStats = input.keySet().stream().mapToInt(Position::x).summaryStatistics();
-        IntSummaryStatistics yStats = input.keySet().stream().mapToInt(Position::y).summaryStatistics();
-        return new Dimensions(xStats.getMax() - xStats.getMin(), yStats.getMax() - yStats.getMin());
-    }
-
-    private void printTransposed(Set<Position> map) {
-        IntSummaryStatistics xStats = map.stream().mapToInt(Position::x).summaryStatistics();
-        IntSummaryStatistics yStats = map.stream().mapToInt(Position::y).summaryStatistics();
-        for (int y = yStats.getMin(); y <= yStats.getMax(); y++) {
-            for (int x = xStats.getMin(); x <= xStats.getMax(); x++) {
-                if (map.contains(new Position(x, y))) {
+    private void printTransposed(Set<Coordinate> map) {
+        Bounds2D bounds = Bounds2D.enclosing(map);
+        for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+            for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
+                if (map.contains(new Coordinate(x, y))) {
                     System.out.print("#");
                 } else {
                     System.out.print(".");
@@ -75,15 +71,6 @@ public class Day10 {
 
     }
 
-    public record Position(int x, int y) {
-    }
-
-    public record Velocity(int x, int y) {
-    }
-
-    public record Dimensions(int height, int width) {
-    }
-
-    public record SimulationResult(String result, Set<Position> points, long time) {
+    public record SimulationResult(String result, Set<Coordinate> points, long time) {
     }
 }

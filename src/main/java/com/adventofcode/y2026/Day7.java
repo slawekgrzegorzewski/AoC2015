@@ -2,6 +2,8 @@ package com.adventofcode.y2026;
 
 import com.adventofcode.utils.GaussJordan;
 import com.adventofcode.utils.GraphSearch;
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Vector;
 import com.adventofcode.y2026.input.Input;
 
 import java.io.IOException;
@@ -30,9 +32,9 @@ public class Day7 {
                 .orElseThrow(() -> new IllegalStateException("Location is not uniquely determined: " + target));
     }
 
-    private static Optional<DirectLocation> solveLocation(LocationInstructions input, String target) {
-        Map<String, DirectLocation> knownLocations = input.directLocations();
-        DirectLocation knownTarget = knownLocations.get(target);
+    private static Optional<Coordinate> solveLocation(LocationInstructions input, String target) {
+        Map<String, Coordinate> knownLocations = input.directLocations();
+        Coordinate knownTarget = knownLocations.get(target);
         if (knownTarget != null) {
             return Optional.of(knownTarget);
         }
@@ -41,7 +43,7 @@ public class Day7 {
                         node -> input.instructions().getOrDefault(node, Set.of()).stream()
                                 .flatMap(instruction -> switch (instruction) {
                                     case BetweenInstruction(String first, String second) -> Stream.of(first, second);
-                                    case VectorFromInstruction(String reference, _, _) -> Stream.of(reference);
+                                    case VectorFromInstruction(String reference, _) -> Stream.of(reference);
                                     case OtherEndFromBetweenInstruction(String center, String otherEnd) ->
                                             Stream.of(center, otherEnd);
                                     default -> throw new IllegalStateException("Unknown instruction: " + instruction);
@@ -69,10 +71,10 @@ public class Day7 {
                     addTerm(equation, first, -1, columns, knownLocations);
                     addTerm(equation, second, -1, columns, knownLocations);
                     equations.add(equation);
-                } else if (instruction instanceof VectorFromInstruction(String reference, int x, int y) && node.compareTo(reference) <= 0) {
+                } else if (instruction instanceof VectorFromInstruction(String reference, Vector offset) && node.compareTo(reference) <= 0) {
                     BigInteger[] equation = newEquation(variableCount);
-                    equation[variableCount] = BigInteger.valueOf(x);
-                    equation[variableCount + 1] = BigInteger.valueOf(y);
+                    equation[variableCount] = BigInteger.valueOf(offset.x());
+                    equation[variableCount + 1] = BigInteger.valueOf(offset.y());
                     addTerm(equation, node, 1, columns, knownLocations);
                     addTerm(equation, reference, -1, columns, knownLocations);
                     equations.add(equation);
@@ -82,7 +84,7 @@ public class Day7 {
 
         GaussJordan.Solution solution = GaussJordan.solve(equations, variableCount);
         return solution.valueOf(columns.get(target))
-                .map(coordinates -> new DirectLocation(coordinates.getFirst().intValueExact(), coordinates.getLast().intValueExact()));
+                .map(coordinates -> new Coordinate(coordinates.getFirst().intValueExact(), coordinates.getLast().intValueExact()));
     }
 
     private static BigInteger[] newEquation(int variableCount) {
@@ -92,8 +94,8 @@ public class Day7 {
     }
 
     private static void addTerm(BigInteger[] equation, String node, int coefficient, Map<String, Integer> columns,
-                                Map<String, DirectLocation> knownLocations) {
-        DirectLocation known = knownLocations.get(node);
+                                Map<String, Coordinate> knownLocations) {
+        Coordinate known = knownLocations.get(node);
         if (known == null) {
             int column = columns.get(node);
             equation[column] = equation[column].add(BigInteger.valueOf(coefficient));
@@ -106,15 +108,11 @@ public class Day7 {
         }
     }
 
-    public record DirectLocation(int x, int y) {
-
-    }
-
     public record BetweenInstruction(String first, String second) {
 
     }
 
-    public record VectorFromInstruction(String to, int x, int y) {
+    public record VectorFromInstruction(String to, Vector offset) {
 
     }
 
@@ -123,7 +121,7 @@ public class Day7 {
 
     public record LocationInstructions(
             Set<String> allLocations,
-            Map<String, DirectLocation> directLocations,
+            Map<String, Coordinate> directLocations,
             Map<String, Set<Object>> instructions
     ) {
     }

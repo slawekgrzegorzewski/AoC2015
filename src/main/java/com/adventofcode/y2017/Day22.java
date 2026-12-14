@@ -1,5 +1,7 @@
 package com.adventofcode.y2017;
 
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Direction;
 import com.adventofcode.y2017.input.Input;
 
 import java.io.IOException;
@@ -28,62 +30,41 @@ public class Day22 {
     }
 
     private static int move(int x, int y, Map<Integer, Map<Integer, Character>> infectedCells, boolean part2, int bursts) {
+        Coordinate position = new Coordinate(x, y);
         Direction direction = Direction.UP;
         int newlyInfected = 0;
         for (int i = 0; i < bursts - 1; i++) {
+            x = position.x();
+            y = position.y();
             Character currentNodeState = infectedCells
                     .getOrDefault(y, new HashMap<>())
                     .getOrDefault(x, 'c');
             if (currentNodeState == 'i') {
                 if (part2) infectedCells.get(y).put(x, 'f');
                 else infectedCells.get(y).remove(x);
-                direction = switch (direction) {
-                    case UP -> Direction.RIGHT;
-                    case LEFT -> Direction.UP;
-                    case DOWN -> Direction.LEFT;
-                    case RIGHT -> Direction.DOWN;
-                };
+                direction = direction.turnRight();
             } else if (currentNodeState == 'f') {
                 infectedCells.get(y).remove(x);
-                direction = switch (direction) {
-                    case UP -> Direction.DOWN;
-                    case LEFT -> Direction.RIGHT;
-                    case DOWN -> Direction.UP;
-                    case RIGHT -> Direction.LEFT;
-                };
+                direction = direction.opposite();
             } else if (currentNodeState == 'c') {
                 if (part2) infectedCells.computeIfAbsent(y, _ -> new HashMap<>()).put(x, 'w');
                 else {
                     infectedCells.computeIfAbsent(y, _ -> new HashMap<>()).put(x, 'i');
                     newlyInfected++;
                 }
-                direction = switch (direction) {
-                    case UP -> Direction.LEFT;
-                    case LEFT -> Direction.DOWN;
-                    case DOWN -> Direction.RIGHT;
-                    case RIGHT -> Direction.UP;
-                };
+                direction = direction.turnLeft();
             } else if (currentNodeState == 'w') {
                 infectedCells.get(y).put(x, 'i');
                 newlyInfected++;
             } else {
                 throw new IllegalArgumentException("Invalid node state: " + currentNodeState);
             }
-            switch (direction) {
-                case UP -> y--;
-                case LEFT -> x--;
-                case DOWN -> y++;
-                case RIGHT -> x++;
-            }
+            position = position.move(direction);
         }
         return newlyInfected;
     }
 
     public record TaskInput(Map<Integer, Map<Integer, Character>> infectedCells, int middleX, int middleY) {
 
-    }
-
-    public enum Direction {
-        UP, DOWN, LEFT, RIGHT
     }
 }

@@ -1,9 +1,9 @@
 package com.adventofcode.y2019;
 
+import com.adventofcode.utils.GraphSearch;
 import com.adventofcode.y2019.input.Input;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -20,15 +20,25 @@ public class Day6 {
     }
 
     public long sum(Map<String, List<String>> orbits, String object, long depth) {
-        return depth + orbits.getOrDefault(object, List.of())
-                .stream()
-                .mapToLong(s -> sum(orbits, s, depth + 1))
+        return GraphSearch.bfs(object, parent -> orbits.getOrDefault(parent, List.of()))
+                .values().stream()
+                .mapToLong(distance -> depth + distance)
                 .sum();
     }
 
     long part2() {
-        List<String> you = findPath(orbits, "COM", "YOU");
-        List<String> santa = findPath(orbits, "COM", "SAN");
+        List<String> you = GraphSearch.bfs(
+                        "COM",
+                        "YOU"::equals,
+                        parent1 -> orbits.getOrDefault(parent1, List.of()))
+                .map(GraphSearch.SearchResult::path)
+                .orElse(List.of());
+        List<String> santa = GraphSearch.bfs(
+                        "COM",
+                        "SAN"::equals,
+                        parent -> orbits.getOrDefault(parent, List.of()))
+                .map(GraphSearch.SearchResult::path)
+                .orElse(List.of());
         long divergeDepth = 0;
         for (int i = 0; i < you.size(); i++) {
             if (!you.get(i).equals(santa.get(i))) {
@@ -37,21 +47,5 @@ public class Day6 {
             }
         }
         return you.size() + santa.size() - divergeDepth * 2 - 2;
-    }
-
-    private List<String> findPath(Map<String, List<String>> orbits, String object, String target) {
-        if (object.equals(target)) {
-            List<String> path = new ArrayList<>();
-            path.add(object);
-            return path;
-        }
-        for (String child : orbits.getOrDefault(object, List.of())) {
-            List<String> path = findPath(orbits, child, target);
-            if (!path.isEmpty()) {
-                path.addFirst(object);
-                return path;
-            }
-        }
-        return List.of();
     }
 }

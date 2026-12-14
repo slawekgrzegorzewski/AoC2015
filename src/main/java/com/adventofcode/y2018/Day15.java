@@ -1,15 +1,16 @@
 package com.adventofcode.y2018;
 
+import com.adventofcode.utils.plane.CharGrid;
+import com.adventofcode.utils.GraphSearch;
+import com.adventofcode.utils.plane.Coordinate;
 import com.adventofcode.y2018.input.Input;
 
 import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public class Day15 {
-    private final static Comparator<Coordinate> BY_Y_THEN_X = Comparator.comparing(Coordinate::y)
-            .thenComparing(Coordinate::x);
+    private final static Comparator<Coordinate> BY_Y_THEN_X = Coordinate.READING_ORDER;
     private final Battle battle;
 
     public Day15(Battle battle) {
@@ -134,32 +135,28 @@ public class Day15 {
             return Optional.empty();
         }
 
-        int[][] distances = distances(battle, unitPosition, null);
-        Coordinate enemyToAttack = allEnemies
-                .stream()
+        Map<Coordinate, Integer> distances = distances(battle, unitPosition);
+        Coordinate enemyToAttack = allEnemies.stream()
                 .map(Map.Entry::getKey)
-                .filter(enemy -> isAccessible(enemy, battle.map()))
-                .flatMap(enemy -> enemy.adjacentCells(battle.map()))
-                .filter(enemyVicinity -> battle.getCoordinate(enemyVicinity) == '.')
-                .min(Comparator.<Coordinate, Integer>comparing(enemyVicinity -> enemyVicinity.getValue(distances))
-                        .thenComparing(BY_Y_THEN_X))
+                .flatMap(Coordinate::surroundings)
+                .filter(distances::containsKey)
+                .min(Comparator.<Coordinate>comparingInt(distances::get).thenComparing(BY_Y_THEN_X))
                 .orElse(null);
         if (enemyToAttack == null) {
             return Optional.empty();
         }
 
-        Coordinate moveTo = unitPosition.adjacentCells(battle.map())
-                .filter(c -> battle.getCoordinate(c) == '.')
-                .filter(c -> c.getValue(distances) == 1)
-                .sorted(BY_Y_THEN_X)
-                .filter(c -> (enemyToAttack.getValue(distances(battle, c, enemyToAttack)) + 1) == enemyToAttack.getValue(distances))
-                .findFirst()
+        Map<Coordinate, Integer> distancesFromTarget = distances(battle, enemyToAttack);
+        int distanceAfterMove = distances.get(enemyToAttack) - 1;
+        Coordinate moveTo = unitPosition.surroundings()
+                .filter(c -> distancesFromTarget.getOrDefault(c, -1) == distanceAfterMove)
+                .min(BY_Y_THEN_X)
                 .orElse(null);
         if (moveTo == null) {
             return Optional.empty();
         }
-        battle.setCoordinate(moveTo, unit.unitKind().letter());
-        battle.setCoordinate(unitPosition, '.');
+        battle.map().setValue(moveTo, unit.unitKind().letter());
+        battle.map().setValue(unitPosition, '.');
         battle.unitsDeployment().remove(unitPosition);
         battle.unitsDeployment().put(moveTo, unit);
         return Optional.of(moveTo);
@@ -190,46 +187,19 @@ public class Day15 {
                             .sum()
             );
             battle.unitsDeployment().remove(enemyInRange.getKey());
-            battle.setCoordinate(enemyInRange.getKey(), '.');
+            battle.map().setValue(enemyInRange.getKey(), '.');
         }
         return new AttackResult(damageGiven, defeatedUnits);
     }
 
-    private int[][] distances(Battle battle, Coordinate startLocation, Coordinate endWhenReachingLocation) {
-        int[][] distances = new int[battle.map.length][battle.map[0].length];
-        for (int[] distance : distances) {
-            Arrays.fill(distance, Integer.MAX_VALUE);
-        }
-        startLocation.setValue(distances, 0);
-        List<Coordinate> priorityQueue = new ArrayList<>();
-        priorityQueue.add(startLocation);
-        while (!priorityQueue.isEmpty()) {
-            Coordinate coordinate = priorityQueue.removeFirst();
-            if (coordinate.getValue(distances) < Integer.MAX_VALUE && (battle.getCoordinate(coordinate) == '.' || coordinate.equals(startLocation))) {
-                coordinate.adjacentCells(battle.map)
-                        .filter(c -> battle.getCoordinate(c) != '#')
-                        .forEach(c -> {
-                            if (c.getValue(distances) == Integer.MAX_VALUE) {
-                                priorityQueue.add(c);
-                            }
-                            if (c.getValue(distances) > coordinate.getValue(distances) + 1) {
-                                c.setValue(distances, coordinate.getValue(distances) + 1);
-                            }
-                        });
-            }
-            if (coordinate.equals(endWhenReachingLocation))
-                return distances;
-            priorityQueue.sort(Comparator.comparing(c -> c.getValue(distances)));
-        }
-        return distances;
+    private Map<Coordinate, Integer> distances(Battle battle, Coordinate start) {
+        return GraphSearch.bfs(start, point -> point.surroundings()
+                .filter(c -> battle.map().getValue(c).filter(cell -> cell == '.').isPresent())
+                .toList());
     }
 
     private boolean isInRange(Coordinate location, Map.Entry<Coordinate, Unit> target) {
         return location.manhattanDistance(target.getKey()) == 1;
-    }
-
-    private boolean isAccessible(Coordinate targetLocation, char[][] map) {
-        return targetLocation.adjacentCells(map).anyMatch(c -> map[c.y()][c.x()] == '.');
     }
 
     private List<Map.Entry<Coordinate, Unit>> allEnemies(Battle battle, UnitKind unitKind) {
@@ -240,34 +210,29 @@ public class Day15 {
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    public record Battle(char[][] map, Map<Coordinate, Unit> unitsDeployment) {
+    public record Battle(CharGrid map, Map<Coordinate, Unit> unitsDeployment) {
 
         public static Battle parse(List<String> lines) {
             char[][] map = new char[lines.size()][lines.getFirst().length()];
-            Map<Day15.Coordinate, Day15.Unit> unitsDeployment = new HashMap<>();
+            Map<Coordinate, Day15.Unit> unitsDeployment = new HashMap<>();
             for (int rowId = 0; rowId < lines.size(); rowId++) {
                 char[] row = lines.get(rowId).toCharArray();
                 for (int columnId = 0; columnId < row.length; columnId++) {
                     map[rowId][columnId] = row[columnId];
                     switch (row[columnId]) {
                         case 'E' -> unitsDeployment.put(
-                                new Day15.Coordinate(columnId, rowId),
+                                new Coordinate(columnId, rowId),
                                 new Day15.Unit(Day15.UnitKind.ELF, 3, 200));
                         case 'G' -> unitsDeployment.put(
-                                new Day15.Coordinate(columnId, rowId),
+                                new Coordinate(columnId, rowId),
                                 new Day15.Unit(Day15.UnitKind.GOBLIN, 3, 200));
                     }
                 }
             }
-            return new Day15.Battle(map, unitsDeployment);
+            return new Day15.Battle(new CharGrid(map), unitsDeployment);
         }
 
         private Battle copy(Map<Coordinate, Unit> newDeployments) {
-            char[][] map = new char[this.map.length][this.map()[0].length];
-            for (int i = 0; i < this.map().length; i++) {
-                char[] chars = this.map()[i];
-                System.arraycopy(chars, 0, map[i], 0, chars.length);
-            }
             if (newDeployments == null) {
                 newDeployments = new HashMap<>();
                 for (Map.Entry<Coordinate, Unit> entry : this.unitsDeployment().entrySet()) {
@@ -276,7 +241,7 @@ public class Day15 {
                     newDeployments.put(c, new Unit(u.unitKind(), u.attack(), u.hp()));
                 }
             }
-            return new Battle(map, newDeployments);
+            return new Battle(map.copy(), newDeployments);
         }
 
         private Battle copyWithElvesEnhancement(int attackAdjustment) {
@@ -293,43 +258,8 @@ public class Day15 {
             return this.copy(newDeployments);
         }
 
-        public char getCoordinate(Coordinate coordinate) {
-            return this.map()[coordinate.y][coordinate.x];
-        }
-
-        public void setCoordinate(Coordinate coordinate, char value) {
-            this.map()[coordinate.y][coordinate.x] = value;
-        }
-
         public int sumHpOfRemainingUnits() {
             return unitsDeployment.values().stream().mapToInt(Unit::hp).sum();
-        }
-    }
-
-    public record Coordinate(int x, int y) {
-
-        public int manhattanDistance(Coordinate other) {
-            return Math.abs(x - other.x()) + Math.abs(y - other.y());
-        }
-
-        public boolean inBounds(char[][] map) {
-            return y >= 0 && y < map.length && x >= 0 && x < map[0].length;
-        }
-
-        int getValue(int[][] map) {
-            return map[y][x];
-        }
-
-        void setValue(int[][] map, int value) {
-            map[y][x] = value;
-        }
-
-        public Stream<Coordinate> adjacentCells(char[][] array) {
-            return Stream.of(new Coordinate(x, y - 1),
-                            new Coordinate(x, y + 1),
-                            new Coordinate(x - 1, y),
-                            new Coordinate(x + 1, y))
-                    .filter(c -> c.inBounds(array));
         }
     }
 

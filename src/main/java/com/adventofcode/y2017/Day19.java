@@ -1,5 +1,7 @@
 package com.adventofcode.y2017;
 
+import com.adventofcode.utils.plane.Coordinate;
+import com.adventofcode.utils.plane.Direction;
 import com.adventofcode.y2017.input.Input;
 
 import java.io.IOException;
@@ -21,72 +23,47 @@ public class Day19 {
     }
 
     private Object[] navigate() {
-        int y = 0;
-        int x = 0;
+        Coordinate position = new Coordinate(new String(map[0]).indexOf('|'), 0);
         Direction direction = Direction.DOWN;
-        for (; x < map[y].length; x++) {
-            if (map[y][x] == '|') {
-                break;
-            }
-        }
         int steps = 0;
-        StringBuilder sb = new StringBuilder();
-        char currentChar = map[y][x];
+        StringBuilder letters = new StringBuilder();
+        char currentChar = position.getValue(map).orElseThrow();
         while (true) {
             while (currentChar != '+' && currentChar != ' ') {
-                switch (direction) {
-                    case DOWN -> y++;
-                    case UP -> y--;
-                    case LEFT -> x--;
-                    case RIGHT -> x++;
-                }
-                if (!inBounds(map, x, y)) {
+                position = position.move(direction);
+                if (!position.isInBounds(map)) {
                     break;
                 }
                 steps++;
-                currentChar = map[y][x];
-                if ((currentChar >= 'a' && currentChar <= 'z') || (currentChar >= 'A' && currentChar <= 'Z')) {
-                    sb.append(currentChar);
-                }
+                currentChar = position.getValue(map).orElseThrow();
+                appendLetter(letters, currentChar);
             }
-            if (direction == Direction.DOWN || direction == Direction.UP) {
-                if (inBounds(map, x - 1, y) && map[y][x - 1] != ' ') {
-                    steps++;
-                    x--;
-                    direction = Direction.LEFT;
-                } else if (inBounds(map, x + 1, y) && map[y][x + 1] != ' ') {
-                    steps++;
-                    x++;
-                    direction = Direction.RIGHT;
-                } else {
-                    break;
-                }
+
+            boolean vertical = direction == Direction.DOWN || direction == Direction.UP;
+            Direction first = vertical ? Direction.LEFT : Direction.UP;
+            Direction second = first.opposite();
+            if (hasTrack(position.move(first))) {
+                direction = first;
+            } else if (hasTrack(position.move(second))) {
+                direction = second;
             } else {
-                if (inBounds(map, x, y - 1) && map[y - 1][x] != ' ') {
-                    steps++;
-                    y--;
-                    direction = Direction.UP;
-                } else if (inBounds(map, x, y + 1) && map[y + 1][x] != ' ') {
-                    steps++;
-                    y++;
-                    direction = Direction.DOWN;
-                } else {
-                    break;
-                }
+                break;
             }
-            currentChar = map[y][x];
-            if ((currentChar >= 'a' && currentChar <= 'z') || (currentChar >= 'A' && currentChar <= 'Z')) {
-                sb.append(currentChar);
-            }
+            position = position.move(direction);
+            steps++;
+            currentChar = position.getValue(map).orElseThrow();
+            appendLetter(letters, currentChar);
         }
-        return new Object[]{sb.toString(), steps};
+        return new Object[]{letters.toString(), steps};
     }
 
-    private boolean inBounds(char[][] map, int x, int y) {
-        return y >= 0 && y < map.length && x >= 0 && x < map[y].length;
+    private boolean hasTrack(Coordinate position) {
+        return position.getValue(map).filter(cell -> cell != ' ').isPresent();
     }
 
-    private enum Direction {
-        UP, DOWN, LEFT, RIGHT
+    private static void appendLetter(StringBuilder letters, char cell) {
+        if ((cell >= 'a' && cell <= 'z') || (cell >= 'A' && cell <= 'Z')) {
+            letters.append(cell);
+        }
     }
 }
