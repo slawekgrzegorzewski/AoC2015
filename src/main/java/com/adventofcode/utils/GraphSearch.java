@@ -1,5 +1,6 @@
 package com.adventofcode.utils;
 
+import java.math.BigInteger;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -36,6 +37,15 @@ public final class GraphSearch {
     public record SearchResult<T>(List<T> path, long cost) {
         public SearchResult {
             path = List.copyOf(path);
+        }
+    }
+
+    public record TreeEdge<T>(T from, T to, long weight) {
+    }
+
+    public record SpanningTree<T>(List<TreeEdge<T>> edges, long cost) {
+        public SpanningTree {
+            edges = List.copyOf(edges);
         }
     }
 
@@ -83,6 +93,41 @@ public final class GraphSearch {
             remaining.removeAll(component);
         }
         return List.copyOf(components);
+    }
+
+    public static <T> Optional<SpanningTree<T>> minimumSpanningTree(Collection<? extends T> nodes,
+                                                                   NextNodes<T> nextNodes) {
+        Objects.requireNonNull(nextNodes);
+        var remaining = new HashSet<T>(nodes);
+        if (remaining.isEmpty()) {
+            return Optional.of(new SpanningTree<>(List.of(), 0));
+        }
+
+        T current = remaining.iterator().next();
+        remaining.remove(current);
+        var frontier = new PriorityQueue<>(Comparator.comparingLong(TreeEdge<T>::weight));
+        var tree = new ArrayList<TreeEdge<T>>();
+        BigInteger cost = BigInteger.ZERO;
+        while (!remaining.isEmpty()) {
+            for (var edge : nextNodes.nextNodes(current)) {
+                if (remaining.contains(edge.node())) {
+                    frontier.add(new TreeEdge<>(current, edge.node(), edge.weight()));
+                }
+            }
+
+            TreeEdge<T> next;
+            do {
+                next = frontier.poll();
+                if (next == null) {
+                    return Optional.empty();
+                }
+            } while (!remaining.remove(next.to()));
+
+            tree.add(next);
+            cost = cost.add(BigInteger.valueOf(next.weight()));
+            current = next.to();
+        }
+        return Optional.of(new SpanningTree<>(tree, cost.longValueExact()));
     }
 
     public static <T> Optional<SearchResult<T>> dfs(T start, Predicate<? super T> isGoal,

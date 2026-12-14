@@ -114,8 +114,8 @@ public class Input {
         return parseProgram("/y2019/day17");
     }
 
-    public static List<String> day18() throws IOException {
-        return getInputFromFile("/y2019/day18");
+    public static CharGrid day18() throws IOException {
+        return CharGrid.of(getInputFromFile("/y2019/day18"));
     }
 
     public static List<String> day19() throws IOException {

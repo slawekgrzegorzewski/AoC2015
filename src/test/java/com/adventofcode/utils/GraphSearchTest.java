@@ -1,15 +1,53 @@
 package com.adventofcode.utils;
 
+import com.adventofcode.utils.GraphSearch.NextNode;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class GraphSearchTest {
+    @Test
+    void minimumSpanningTreeSelectsEdgesWithTheLowestTotalWeight() {
+        Map<String, List<NextNode<String>>> graph = Map.of(
+                "A", List.of(new NextNode<>("B", 3), new NextNode<>("C", 5)),
+                "B", List.of(new NextNode<>("A", 3), new NextNode<>("C", -2), new NextNode<>("D", 8)),
+                "C", List.of(new NextNode<>("A", 5), new NextNode<>("B", -2), new NextNode<>("D", 4)),
+                "D", List.of(new NextNode<>("B", 8), new NextNode<>("C", 4))
+        );
+
+        var tree = GraphSearch.minimumSpanningTree(graph.keySet(), graph::get).orElseThrow();
+
+        assertEquals(5, tree.cost());
+        assertEquals(3, tree.edges().size());
+        assertEquals(Set.of(Set.of("A", "B"), Set.of("B", "C"), Set.of("C", "D")),
+                tree.edges().stream().map(edge -> Set.of(edge.from(), edge.to())).collect(Collectors.toSet()));
+    }
+
+    @Test
+    void minimumSpanningTreeReturnsEmptyForDisconnectedNodes() {
+        Map<String, List<NextNode<String>>> graph = Map.of(
+                "A", List.of(new NextNode<>("outside", 1)),
+                "B", List.of(new NextNode<>("outside", 1)),
+                "outside", List.of(new NextNode<>("A", 1), new NextNode<>("B", 1))
+        );
+
+        assertEquals(Optional.empty(), GraphSearch.minimumSpanningTree(List.of("A", "B"), graph::get));
+    }
+
+    @Test
+    void minimumSpanningTreeSucceedsForAnIsolatedVertex() {
+        var tree = GraphSearch.minimumSpanningTree(List.of("A"), _ -> List.of()).orElseThrow();
+
+        assertEquals(0, tree.cost());
+        assertEquals(List.of(), tree.edges());
+    }
+
     @Test
     void connectedComponentsIncludeIsolatedNodesAndIgnoreNeighborsOutsideTheInput() {
         Map<String, List<String>> graph = Map.of(
