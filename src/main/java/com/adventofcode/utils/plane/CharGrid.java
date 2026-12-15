@@ -1,5 +1,9 @@
 package com.adventofcode.utils.plane;
 
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -75,10 +79,20 @@ public final class CharGrid {
         return matches;
     }
 
-    private void print(char[][] lights) {
-        for (char[] row : lights) {
+    public void print() {
+        for (char[] row : grid) {
             System.out.println(new String(row));
         }
         System.out.println();
+    }
+
+    public void saveToFile(Path path) throws IOException {
+        try (BufferedWriter writer = Files.newBufferedWriter(path)) {
+            for (char[] row : grid) {
+                writer.write(row);
+                writer.newLine();
+            }
+            writer.newLine();
+        }
     }
 }

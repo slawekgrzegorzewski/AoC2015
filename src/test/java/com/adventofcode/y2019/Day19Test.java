@@ -1,7 +1,5 @@
 package com.adventofcode.y2019;
 
-
-import com.adventofcode.y2019.Day19;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -20,11 +18,11 @@ class Day19Test {
 
     @Test
     void testPart1() {
-        assertEquals(0L, day19.part1());
+        assertEquals(162L, day19.part1());
     }
 
     @Test
     void testPart2() {
-        assertEquals(0L, day19.part2());
+        assertEquals(13021056L, day19.part2());
     }
 }

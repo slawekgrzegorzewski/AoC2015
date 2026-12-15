@@ -21,6 +21,25 @@ class RangeTest {
     }
 
     @Test
+    void countsIntegersUpToAnInclusiveLimit() {
+        var range = new IntegerRange<>(-2, 3);
+
+        assertTrue(range.includes(-2));
+        assertTrue(range.includes(3));
+        assertFalse(range.includes(4));
+        assertEquals(0, range.countElements(-3));
+        assertEquals(1, range.countElements(-2));
+        assertEquals(3, range.countElements(0));
+        assertEquals(6, range.countElements(3));
+        assertEquals(6, range.countElements(4));
+        assertEquals(6, range.countElements());
+
+        var wide = new IntegerRange<>(Long.MIN_VALUE, Long.MAX_VALUE);
+        assertEquals(2, wide.countElements(Long.MIN_VALUE + 1));
+        assertThrows(ArithmeticException.class, wide::countElements);
+    }
+
+    @Test
     void checksAdjacencyWithoutWrappingAtLongLimits() {
         IntegerRange<Long> min = new IntegerRange<>(Long.MIN_VALUE, Long.MIN_VALUE);
         IntegerRange<Long> max = new IntegerRange<>(Long.MAX_VALUE, Long.MAX_VALUE);
@@ -48,6 +67,9 @@ class RangeTest {
         Range<Float> floats = new ContinuousRange<>(-0.75f, 0.5f);
         Range<Double> doubles = new ContinuousRange<>(Double.NEGATIVE_INFINITY, 0.25);
 
+        assertTrue(floats.includes(-0.75f));
+        assertTrue(doubles.includes(0.25));
+        assertFalse(doubles.includes(0.5));
         assertEquals(Optional.of(new ContinuousRange<>(0.25f, 0.5f)), floats.intersection(new ContinuousRange<>(0.25f, 2.5f)));
         assertEquals(new ContinuousRange<>(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY),
                 doubles.merge(new ContinuousRange<>(0.125, Double.POSITIVE_INFINITY)));

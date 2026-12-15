@@ -8,6 +8,10 @@ public sealed interface Range<T extends Number & Comparable<? super T>> permits 
 
     T to();
 
+    default boolean includes(T value) {
+        return from().compareTo(value) <= 0 && value.compareTo(to()) <= 0;
+    }
+
     default boolean overlaps(Range<T> other) {
         return from().compareTo(other.to()) <= 0 && other.from().compareTo(to()) <= 0;
     }

@@ -3,7 +3,6 @@ package com.adventofcode.utils;
 import java.math.BigInteger;
 import java.util.Optional;
 
-/** A closed interval of Byte, Short, Integer, Long, or BigInteger values. */
 public record IntegerRange<T extends Number & Comparable<? super T>>(T from, T to) implements Range<T> {
     public IntegerRange {
         RangeBounds.validate(from, to);
@@ -27,9 +26,25 @@ public record IntegerRange<T extends Number & Comparable<? super T>>(T from, T t
                 || (other.to.compareTo(from) < 0 && immediatelyPrecedes(other.to, from));
     }
 
-    /** Returns the exact number of integers in this interval. */
+    public int countElements(T upperLimit) {
+        if (upperLimit.compareTo(from) < 0) {
+            return 0;
+        }
+        T upperBound = upperLimit.compareTo(to) < 0 ? upperLimit : to;
+        return sizeUpTo(upperBound).intValueExact();
+    }
+
+    public int countElements() {
+        return size().intValueExact();
+    }
+
+
     public BigInteger size() {
-        return asBigInteger(to).subtract(asBigInteger(from)).add(BigInteger.ONE);
+        return sizeUpTo(to);
+    }
+
+    private BigInteger sizeUpTo(T upperBound) {
+        return asBigInteger(upperBound).subtract(asBigInteger(from)).add(BigInteger.ONE);
     }
 
     private static boolean isIntegerType(Number value) {

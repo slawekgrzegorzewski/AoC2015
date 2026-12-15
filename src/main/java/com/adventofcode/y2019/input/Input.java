@@ -118,8 +118,8 @@ public class Input {
         return CharGrid.of(getInputFromFile("/y2019/day18"));
     }
 
-    public static List<String> day19() throws IOException {
-        return getInputFromFile("/y2019/day19");
+    public static List<Long> day19() throws IOException {
+        return parseProgram("/y2019/day19");
     }
 
     public static List<String> day20() throws IOException {
