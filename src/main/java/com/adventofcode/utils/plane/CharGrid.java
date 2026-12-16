@@ -17,6 +17,14 @@ public final class CharGrid {
         return new CharGrid(lines.stream().map(String::toCharArray).toArray(char[][]::new));
     }
 
+    public int getHeight() {
+        return grid.length;
+    }
+
+    public int getWidth() {
+        return getHeight() > 0 ? grid[0].length : 0;
+    }
+
     public CharGrid(char[][] grid) {
         this.grid = grid;
     }

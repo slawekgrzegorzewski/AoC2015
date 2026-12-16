@@ -122,8 +122,15 @@ public class Input {
         return parseProgram("/y2019/day19");
     }
 
-    public static List<String> day20() throws IOException {
-        return getInputFromFile("/y2019/day20");
+    public static CharGrid day20() throws IOException {
+        List<String> inputFromFile = getInputFromFile("/y2019/day20");
+        int widest = inputFromFile.stream().mapToInt(String::length).max().orElseThrow();
+        for (int i = 0; i < inputFromFile.size(); i++) {
+            if (inputFromFile.get(i).length() != widest) {
+                inputFromFile.set(i, inputFromFile.get(i) + " ".repeat(widest - inputFromFile.get(i).length()));
+            }
+        }
+        return CharGrid.of(inputFromFile);
     }
 
     public static List<String> day21() throws IOException {
