@@ -1,5 +1,6 @@
 package com.adventofcode.y2019;
 
+import com.adventofcode.utils.plane.Coordinate;
 import com.adventofcode.y2019.input.Input;
 
 import java.io.IOException;
@@ -30,7 +31,7 @@ public class Day3 {
         intersections.retainAll(path2.keySet());
         return new long[]{
                 intersections.stream()
-                        .mapToLong(coordinate -> Math.abs(coordinate.x) + Math.abs(coordinate.y))
+                        .mapToLong(coordinate -> Math.abs(coordinate.x()) + Math.abs(coordinate.y()))
                         .filter(distance -> distance > 0)
                         .min()
                         .orElseThrow(),
@@ -63,10 +64,10 @@ public class Day3 {
         char direction = move.charAt(0);
         long distance = Integer.parseInt(move.substring(1));
         Function<Coordinate, Coordinate> nextPointSupplier = switch (direction) {
-            case 'U' -> coordinate -> new Coordinate(coordinate.x, coordinate.y - 1);
-            case 'D' -> coordinate -> new Coordinate(coordinate.x, coordinate.y + 1);
-            case 'L' -> coordinate -> new Coordinate(coordinate.x - 1, coordinate.y);
-            case 'R' -> coordinate -> new Coordinate(coordinate.x + 1, coordinate.y);
+            case 'U' -> coordinate -> new Coordinate(coordinate.x(), coordinate.y() - 1);
+            case 'D' -> coordinate -> new Coordinate(coordinate.x(), coordinate.y() + 1);
+            case 'L' -> coordinate -> new Coordinate(coordinate.x() - 1, coordinate.y());
+            case 'R' -> coordinate -> new Coordinate(coordinate.x() + 1, coordinate.y());
             default -> throw new IllegalArgumentException("Invalid direction: " + direction);
         };
         for (int i = 0; i < distance; i++) {
@@ -74,8 +75,5 @@ public class Day3 {
             path.add(currentPoint);
         }
         return path;
-    }
-
-    public record Coordinate(long x, long y) {
     }
 }

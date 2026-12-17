@@ -1,5 +1,6 @@
 package com.adventofcode.y2018;
 
+import com.adventofcode.utils.plane.Coordinate3D;
 import com.adventofcode.y2018.input.Input;
 
 import java.io.IOException;
@@ -28,7 +29,7 @@ public class Day23 {
         cubes.add(getMaxCube());
         while (!cubes.isEmpty()) {
             Cube cube = cubes.poll();
-            if (cube.side() == 0) return cube.distanceTo(new Coordinate(0, 0, 0));
+            if (cube.side() == 0) return cube.distanceTo(Coordinate3D.zero());
             cubes.addAll(cube.split().stream().map(c -> c.withBound(nanobots)).toList());
         }
         throw new RuntimeException("No solution found");
@@ -45,61 +46,26 @@ public class Day23 {
             if (nanobot.coordinate().z() + nanobot.radius() > maxZ) maxZ = nanobot.coordinate().z() + nanobot.radius();
         }
         return new Cube(
-                new Coordinate(minX, minY, minZ),
+                new Coordinate3D(Math.toIntExact(minX), Math.toIntExact(minY), Math.toIntExact(minZ)),
                 Long.highestOneBit(Math.max(Math.max(maxX - minX, maxY - minY), maxZ - minZ)) << 1,
                 0);
     }
 
-    public record Nanobot(Coordinate coordinate, long radius) {
+    public record Nanobot(Coordinate3D coordinate, long radius) {
         public static Nanobot parse(String value) {
             String[] parts = value.split(", ");
-            return new Nanobot(Coordinate.parse(parts[0]), Long.parseLong(parts[1].replace("r=", "")));
+            String[] axes = parts[0].replace("pos=<", "").replace(">", "").split(",");
+            Coordinate3D position = new Coordinate3D(
+                    Integer.parseInt(axes[0]), Integer.parseInt(axes[1]), Integer.parseInt(axes[2]));
+            return new Nanobot(position, Long.parseLong(parts[1].replace("r=", "")));
         }
 
-        public boolean inRange(Coordinate coordinate) {
+        public boolean inRange(Coordinate3D coordinate) {
             return coordinate.manhattanDistance(this.coordinate()) <= this.radius();
         }
     }
 
-    public record Coordinate(long x, long y, long z) {
-        public static Coordinate parse(String value) {
-            String[] parts = value
-                    .replace("pos=<", "")
-                    .replace(">", "")
-                    .split(",");
-            return new Coordinate(Long.parseLong(parts[0]), Long.parseLong(parts[1]), Long.parseLong(parts[2]));
-        }
-
-        public long manhattanDistance(Coordinate other) {
-            return Math.abs(x - other.x) + Math.abs(y - other.y) + Math.abs(z - other.z);
-        }
-
-        Coordinate moveX(long x) {
-            return x(this.x + x);
-        }
-
-        Coordinate moveY(long y) {
-            return y(this.y + y);
-        }
-
-        Coordinate moveZ(long z) {
-            return z(this.z + z);
-        }
-
-        Coordinate x(long x) {
-            return new Coordinate(x, y, z);
-        }
-
-        Coordinate y(long y) {
-            return new Coordinate(x, y, z);
-        }
-
-        Coordinate z(long z) {
-            return new Coordinate(x, y, z);
-        }
-    }
-
-    public record Cube(Coordinate corner, long side, int bound) implements Comparable<Cube> {
+    public record Cube(Coordinate3D corner, long side, int bound) implements Comparable<Cube> {
 
         Cube withBound(List<Nanobot> nanobots) {
             int inRange = 0;
@@ -111,10 +77,10 @@ public class Day23 {
             return new Cube(corner, side, inRange);
         }
 
-        long distanceTo(Day23.Coordinate coordinate) {
-            return axisDistance(coordinate.x(), corner().x)
-                    + axisDistance(coordinate.y(), corner().y)
-                    + axisDistance(coordinate.z(), corner().z);
+        long distanceTo(Coordinate3D coordinate) {
+            return axisDistance(coordinate.x(), corner.x())
+                    + axisDistance(coordinate.y(), corner.y())
+                    + axisDistance(coordinate.z(), corner.z());
         }
 
         private long axisDistance(long value, long from) {
@@ -123,7 +89,7 @@ public class Day23 {
             return value > to ? value - to : 0;
         }
 
-        public boolean contains(Coordinate coordinate) {
+        public boolean contains(Coordinate3D coordinate) {
             return coordinate.x() >= corner.x() && coordinate.x() <= corner.x() + side
                     && coordinate.y() >= corner.y() && coordinate.y() <= corner.y() + side
                     && coordinate.z() >= corner.z() && coordinate.z() <= corner.z() + side;
@@ -147,7 +113,7 @@ public class Day23 {
         public int compareTo(Cube other) {
             return Comparator.comparingInt(Cube::bound).reversed()
                     .thenComparing(Cube::side)
-                    .thenComparing(c -> c.distanceTo(new Coordinate(0, 0, 0)))
+                    .thenComparingLong(c -> c.distanceTo(Coordinate3D.zero()))
                     .compare(this, other);
         }
     }

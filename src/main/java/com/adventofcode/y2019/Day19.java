@@ -1,5 +1,6 @@
 package com.adventofcode.y2019;
 
+import com.adventofcode.y2018.Day23;
 import com.adventofcode.y2019.input.Input;
 import com.adventofcode.y2019.intcode.IntcodeComputer;
 import com.adventofcode.y2019.intcode.commands.Memory;
