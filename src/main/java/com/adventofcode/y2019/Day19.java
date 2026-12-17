@@ -1,6 +1,5 @@
 package com.adventofcode.y2019;
 
-import com.adventofcode.y2018.Day23;
 import com.adventofcode.y2019.input.Input;
 import com.adventofcode.y2019.intcode.IntcodeComputer;
 import com.adventofcode.y2019.intcode.commands.Memory;
@@ -8,7 +7,6 @@ import com.adventofcode.y2019.intcode.commands.Memory;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.function.LongConsumer;
 import java.util.function.LongSupplier;
@@ -24,19 +22,36 @@ public class Day19 {
     long part1() {
         ArrayDeque<Integer> input = new ArrayDeque<>();
         List<Long> output = new ArrayList<>();
+        int lastStartIndex = -1, lastEndIndex = -1;
         long count = 0;
-        int[] firstIndex = new int[50];
-        Arrays.fill(firstIndex, -1);
         for (int y = 0; y < 50; y++) {
-            for (int x = (y == 0 ? 0 : firstIndex[y - 1]); x < 50; x++) {
-                long l = checkPoint(input, x, y, output);
-                if (l == 1) {
-                    if (firstIndex[y] == -1) {
-                        firstIndex[y] = x;
+            if (lastStartIndex == -1) {
+                for (int x = 0; x < 50; x++) {
+                    long l = checkPoint(input, x, y, output);
+                    if (l == 1) {
+                        if (lastStartIndex == -1)
+                            lastStartIndex = x;
+                        else lastEndIndex = x;
+                    } else if (lastStartIndex >= 0) {
+                        break;
                     }
-                    count++;
-                } else if (firstIndex[y] > -1) {
-                    break;
+                }
+                if (lastStartIndex >= 0) {
+                    if (lastEndIndex < 0) {
+                        lastEndIndex = lastStartIndex;
+                    }
+                    count += lastEndIndex - lastStartIndex + 1;
+                }
+            } else {
+                while (lastStartIndex < 50 && checkPoint(input, lastStartIndex, y, output) == 0) lastStartIndex++;
+                lastEndIndex = Math.max(lastEndIndex, lastStartIndex);
+                while (lastEndIndex < 50 && checkPoint(input, lastEndIndex, y, output) == 1) lastEndIndex++;
+                if (lastStartIndex == 50 && lastEndIndex == 50) {
+                    lastStartIndex = -1;
+                    lastEndIndex = -1;
+                }
+                if (lastStartIndex >= 0 && lastEndIndex >= 0) {
+                    count += lastEndIndex - lastStartIndex;
                 }
             }
         }
