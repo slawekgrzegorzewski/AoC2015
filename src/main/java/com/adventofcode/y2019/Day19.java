@@ -14,7 +14,6 @@ import java.util.function.LongSupplier;
 public class Day19 {
     private final List<Long> program;
 
-
     public Day19() throws IOException {
         this.program = Input.day19();
     }
@@ -62,22 +61,23 @@ public class Day19 {
         ArrayDeque<Integer> input = new ArrayDeque<>();
         List<Long> output = new ArrayList<>();
         int squareSize = 100;
-        List<Integer> firstIndex = new ArrayList<>(squareSize * squareSize);
+        int lastStart = -1;
+        boolean checkingRowIsOfAtLeastSquareSize = false;
         for (int y = squareSize - 1; ; y++) {
             int rowIndex = y - squareSize + 1;
-            int startFrom = rowIndex == 0 ? 0 : firstIndex.get(rowIndex - 1);
-            for (int x = startFrom; ; x++) {
-                long l = checkPoint(input, x, y, output);
-                if (l == 1) {
-                    firstIndex.add(x);
-                    if (checkPoint(input, x + squareSize - 1, rowIndex, output) == 1) {
-                        return x * 10000L + rowIndex;
-                    }
-                    break;
+            if (lastStart != -1) {
+                lastStart--;
+            }
+            while (checkPoint(input, ++lastStart, y, output) == 0) ;
+            if (!checkingRowIsOfAtLeastSquareSize) {
+                checkingRowIsOfAtLeastSquareSize = checkPoint(input, lastStart + squareSize - 1, y, output) == 1;
+                if (!checkingRowIsOfAtLeastSquareSize) {
+                    y += squareSize - 1;
+                    continue;
                 }
-                if (firstIndex.size() == y) {
-                    firstIndex.add(x);
-                }
+            }
+            if (checkPoint(input, lastStart + squareSize - 1, rowIndex, output) == 1) {
+                return lastStart * 10000L + rowIndex;
             }
         }
     }
